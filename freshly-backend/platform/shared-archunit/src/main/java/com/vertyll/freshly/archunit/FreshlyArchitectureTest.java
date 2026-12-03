@@ -1,11 +1,14 @@
 package com.vertyll.freshly.archunit;
 
+import java.util.function.BiFunction;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
+import com.tngtech.archunit.lang.ArchRule;
 
 import static com.tngtech.archunit.library.GeneralCodingRules.NO_CLASSES_SHOULD_ACCESS_STANDARD_STREAMS;
 import static com.tngtech.archunit.library.GeneralCodingRules.NO_CLASSES_SHOULD_THROW_GENERIC_EXCEPTIONS;
@@ -144,25 +147,22 @@ public abstract class FreshlyArchitectureTest {
     @Test
     @DisplayName("this module does not reach into another module's internals")
     void doesNotReachIntoOtherModules() {
-        String[] neighbours = neighbouringModules();
-        if (neighbours.length == 0) {
-            return;
-        }
-        FreshlyArchitectureRules.modulesDoNotReachIntoEachOthersInternals(basePackage, neighbours)
-            .check(
-                new ClassFileImporter().withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
-                    .importPackages(concat(basePackage, neighbours))
-            );
+        checkAgainstNeighbours(FreshlyArchitectureRules::modulesDoNotReachIntoEachOthersInternals);
     }
 
     @Test
     @DisplayName("cross-module calls go through an infrastructure adapter")
     void crossModuleCallsGoThroughInfrastructure() {
+        checkAgainstNeighbours(FreshlyArchitectureRules::crossModuleCallsGoThroughInfrastructure);
+    }
+
+    /** A module that names no neighbors has no cross-module rule to break. */
+    private void checkAgainstNeighbours(BiFunction<String, String[], ArchRule> rule) {
         String[] neighbours = neighbouringModules();
         if (neighbours.length == 0) {
             return;
         }
-        FreshlyArchitectureRules.crossModuleCallsGoThroughInfrastructure(basePackage, neighbours)
+        rule.apply(basePackage, neighbours)
             .check(
                 new ClassFileImporter().withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
                     .importPackages(concat(basePackage, neighbours))

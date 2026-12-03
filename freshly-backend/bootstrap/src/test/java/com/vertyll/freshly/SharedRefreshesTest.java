@@ -8,6 +8,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Supplier;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -82,9 +83,8 @@ class SharedRefreshesTest {
         SharedRefreshes replica = new SharedRefreshes(redis, new RedisKeyProperties("test-b"));
         replica.refresh("refresh-1", () -> pair("access-2", "refresh-2"));
 
-        TokenPair stale = new SharedRefreshes(redis, new RedisKeyProperties("test-b")).refresh("refresh-1", () -> {
-            throw new IllegalStateException("Keycloak must not be asked twice");
-        });
+        TokenPair stale = new SharedRefreshes(redis, new RedisKeyProperties("test-b"))
+            .refresh("refresh-1", refusing("Keycloak must not be asked twice"));
 
         assertThat(stale.accessToken()).isEqualTo("access-2");
     }
@@ -92,9 +92,8 @@ class SharedRefreshesTest {
     @Test
     void aRefusedRefreshIsNotShared() {
         SharedRefreshes replica = new SharedRefreshes(redis, new RedisKeyProperties("test-c"));
-        assertThatThrownBy(() -> replica.refresh("refresh-1", () -> {
-            throw new IllegalStateException("refused");
-        })).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> replica.refresh("refresh-1", refusing("refused")))
+            .isInstanceOf(IllegalStateException.class);
 
         TokenPair retried = replica.refresh("refresh-1", () -> pair("access-2", "refresh-2"));
 
@@ -116,6 +115,12 @@ class SharedRefreshesTest {
         } catch (InterruptedException _) {
             Thread.currentThread().interrupt();
         }
+    }
+
+    private static Supplier<TokenPair> refusing(String reason) {
+        return () -> {
+            throw new IllegalStateException(reason);
+        };
     }
 
     private static TokenPair pair(String accessToken, String refreshToken) {

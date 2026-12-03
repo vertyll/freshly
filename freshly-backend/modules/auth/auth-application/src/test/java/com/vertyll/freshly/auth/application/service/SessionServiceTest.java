@@ -22,6 +22,9 @@ class SessionServiceTest {
     private static final UUID SUBJECT = UUID.fromString("00000000-0000-0000-0000-000000000001");
     private static final SignedInUser USER = new SignedInUser(SUBJECT, "ada@freshly.local", Set.of("USER"));
     private static final String REFRESH_TOKEN = "refresh";
+    private static final UserProvisioningPort DATABASE_DOWN = (_, _) -> {
+        throw new IllegalStateException("database down");
+    };
 
     private final List<String> revoked = new ArrayList<>();
     private final Map<UUID, Set<String>> provisioned = new LinkedHashMap<>();
@@ -40,10 +43,7 @@ class SessionServiceTest {
     @Test
     @DisplayName("a failed provisioning revokes the session Keycloak already opened")
     void failedProvisioningRevokes() {
-        UserProvisioningPort failing = (userId, roles) -> {
-            throw new IllegalStateException("database down");
-        };
-        SessionService service = new SessionService(revoked::add, failing, new RecordingUseCaseLogger());
+        SessionService service = new SessionService(revoked::add, DATABASE_DOWN, new RecordingUseCaseLogger());
 
         assertThatThrownBy(() -> service.signIn(USER, REFRESH_TOKEN)).hasMessage("database down");
 

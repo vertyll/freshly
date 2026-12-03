@@ -30,7 +30,7 @@ services:
       - "try { rs.status(); } catch (e) { rs.initiate({_id: 'rs0', members: [{_id: 0, host: 'localhost:27017'}]}); }"
 
   redis:
-    image: docker.io/library/redis:8.10.3-alpine
+    image: docker.io/library/redis:8.12.0-alpine
     restart: unless-stopped
     ports:
       - "127.0.0.1:6379:6379"
@@ -41,7 +41,7 @@ services:
       retries: 5
 
   redisinsight:
-    image: docker.io/redis/redisinsight:3.10.1
+    image: docker.io/redis/redisinsight:3.10.2
     restart: unless-stopped
     environment:
       RI_ACCEPT_TERMS_AND_CONDITIONS: "true"

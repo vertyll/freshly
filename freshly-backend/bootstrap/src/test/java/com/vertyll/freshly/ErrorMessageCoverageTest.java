@@ -8,6 +8,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -39,19 +40,15 @@ class ErrorMessageCoverageTest {
 
         assertThat(catalogue).as("no error catalogues were discovered, so this test is checking nothing").isNotEmpty();
 
-        List<String> missing = new ArrayList<>();
-        for (DomainError error : catalogue) {
-            Map<String, String> texts = declared.get(error.key());
-            if (texts == null) {
-                missing.add(error.key() + " [no catalogue declares it]");
-                continue;
-            }
-            for (String language : LANGUAGES) {
-                if (!texts.containsKey(language) || texts.get(language).isBlank()) {
-                    missing.add(error.key() + " [" + language + "]");
-                }
-            }
-        }
+        List<String> missing = catalogue.stream()
+            .flatMap(
+                error -> missingDefaults(
+                    error.key(),
+                    declared.get(error.key()),
+                    error.key() + " [no catalogue declares it]"
+                ).stream()
+            )
+            .toList();
 
         assertThat(missing).as("error keys with no default; add them to the owning module's TranslationCatalogue")
             .isEmpty();
@@ -133,17 +130,15 @@ class ErrorMessageCoverageTest {
         assertThat(permissions).as("no permission catalogues were discovered, so this test is checking nothing")
             .isNotEmpty();
 
-        List<String> missing = new ArrayList<>();
-        permissions.forEach(permission -> {
-            Map<String, String> texts = declared.get(permission.descriptionKey());
-            if (texts == null) {
-                missing.add(permission.value() + " -> " + permission.descriptionKey());
-                return;
-            }
-            LANGUAGES.stream()
-                .filter(language -> !texts.containsKey(language) || texts.get(language).isBlank())
-                .forEach(language -> missing.add(permission.descriptionKey() + " [" + language + "]"));
-        });
+        List<String> missing = permissions.stream()
+            .flatMap(
+                permission -> missingDefaults(
+                    permission.descriptionKey(),
+                    declared.get(permission.descriptionKey()),
+                    permission.value() + " -> " + permission.descriptionKey()
+                ).stream()
+            )
+            .toList();
 
         assertThat(missing)
             .as(
@@ -151,6 +146,16 @@ class ErrorMessageCoverageTest {
                         + "sentence saying what ticking the box does"
             )
             .isEmpty();
+    }
+
+    private static List<String> missingDefaults(String key, @Nullable Map<String, String> texts, String undeclared) {
+        if (texts == null) {
+            return List.of(undeclared);
+        }
+        return LANGUAGES.stream()
+            .filter(language -> !texts.containsKey(language) || texts.get(language).isBlank())
+            .map(language -> key + " [" + language + "]")
+            .toList();
     }
 
     private List<PermissionCatalogue> permissionCatalogues() {
@@ -173,7 +178,7 @@ class ErrorMessageCoverageTest {
     private Map<String, Map<String, String>> declaredDefaults() {
         return catalogues().stream()
             .flatMap(catalogue -> catalogue.defaults().entrySet().stream())
-            .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue, (first, second) -> second));
+            .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue, (_, second) -> second));
     }
 
     private static Map<String, Set<String>> placeholdersByLanguage(Map<String, String> texts) {
