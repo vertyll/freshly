@@ -55,7 +55,8 @@ class AirQualityPersistenceTest {
 
     @Container
     private static final MongoDBContainer MONGO =
-            new MongoDBContainer("mongo:9").withStartupTimeout(Duration.ofMinutes(2)).withStartupAttempts(3);
+            new MongoDBContainer(TestcontainersConfiguration.MONGO_IMAGE).withStartupTimeout(Duration.ofMinutes(2))
+                .withStartupAttempts(3);
 
     private static MongoClient client;
     private static MongoTemplate template;

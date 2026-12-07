@@ -47,6 +47,9 @@ docker compose -f ../docker-compose.local.yml up -d   # Mongo :27017, Redis :637
 ./gradlew :bootstrap:bootRun
 ```
 
+The tests start the same MongoDB and Redis with Testcontainers: `TestcontainersConfiguration` names the images at the
+tags `docker-compose.local.yml` and the cluster run, so a version change updates all three.
+
 Sign in at <http://localhost:8080/api/v1/auth/authorize> (register with
 `?register=true`); Keycloak's pages handle the rest and send you back to Swagger UI with a
 session, so its requests carry your token. The local realm has `admin@freshly.local` (`ADMIN`)
