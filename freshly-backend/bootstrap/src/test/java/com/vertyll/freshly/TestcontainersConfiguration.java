@@ -13,7 +13,7 @@ class TestcontainersConfiguration {
 
     // Kept equal to docker-compose.local.yml and the deployment.
     static final String MONGO_IMAGE = "mongo:9.0.8";
-    static final String REDIS_IMAGE = "redis:8.12.1-alpine";
+    static final String REDIS_IMAGE = "redis:8.12.2-alpine";
 
     @Bean
     @ServiceConnection
