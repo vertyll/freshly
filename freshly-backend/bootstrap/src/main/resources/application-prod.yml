@@ -49,6 +49,7 @@ application:
       enabled: ${AIRQUALITY_SYNC_ENABLED}
   keycloak:
     realm-url: ${KEYCLOAK_REALM_URL}
+    backchannel-realm-url: ${KEYCLOAK_BACKCHANNEL_REALM_URL}
     client-secret: ${KEYCLOAK_CLIENT_SECRET}
     admin:
       client-secret: ${KEYCLOAK_ADMIN_CLIENT_SECRET}

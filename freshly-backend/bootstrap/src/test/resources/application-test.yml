@@ -11,6 +11,7 @@ application:
       enabled: false
   keycloak:
     realm-url: http://localhost:9000/realms/freshly
+    backchannel-realm-url: http://localhost:9000/realms/freshly
     client-secret: test-user-secret
     admin:
       client-secret: test-admin-secret
