@@ -29,6 +29,10 @@ jobs:
   lint:
     name: Lint
     runs-on: ubuntu-24.04
+    env:
+      NEXUS_MIRROR_URL: https://nexus.vertyll.dev/repository/maven-public/
+      NEXUS_USERNAME: ${{ secrets.NEXUS_USERNAME }}
+      NEXUS_PASSWORD: ${{ secrets.NEXUS_PASSWORD }}
     defaults:
       run:
         working-directory: freshly-backend
@@ -45,6 +49,10 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
+      - name: Use the Nexus mirror
+        if: env.NEXUS_USERNAME != ''
+        run: install -D -m 0644 "$GITHUB_WORKSPACE/.github/nexus-mirror.init.gradle.kts" ~/.gradle/init.d/nexus-mirror.init.gradle.kts
+
       - name: Lint
         run: ./gradlew check -x test
 
@@ -59,6 +67,10 @@ jobs:
   test:
     name: Test
     runs-on: ubuntu-24.04
+    env:
+      NEXUS_MIRROR_URL: https://nexus.vertyll.dev/repository/maven-public/
+      NEXUS_USERNAME: ${{ secrets.NEXUS_USERNAME }}
+      NEXUS_PASSWORD: ${{ secrets.NEXUS_PASSWORD }}
     defaults:
       run:
         working-directory: freshly-backend
@@ -76,6 +88,10 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
+
+      - name: Use the Nexus mirror
+        if: env.NEXUS_USERNAME != ''
+        run: install -D -m 0644 "$GITHUB_WORKSPACE/.github/nexus-mirror.init.gradle.kts" ~/.gradle/init.d/nexus-mirror.init.gradle.kts
 
       - name: Test
         run: ./gradlew test
