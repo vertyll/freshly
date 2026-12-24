@@ -33,7 +33,7 @@ class SessionCookieTest {
         List<String> cookies;
         try (HttpClient http = HttpClient.newHttpClient()) {
             HttpResponse<Void> response = http.send(
-                HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/v1/auth/authorize")).build(),
+                HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/auth/authorize")).build(),
                 HttpResponse.BodyHandlers.discarding()
             );
             cookies = response.headers().allValues("Set-Cookie");

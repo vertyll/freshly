@@ -35,8 +35,7 @@ public final class HostedSignInRequests implements OAuth2AuthorizationRequestRes
 
     @Override
     public @Nullable OAuth2AuthorizationRequest resolve(HttpServletRequest request) {
-        return request.getRequestURI().equals(request.getContextPath() + AUTHORIZE_PATH)
-                ? resolve(request, KeycloakConfig.REGISTRATION_ID) : null;
+        return AUTHORIZE_PATH.equals(request.getRequestURI()) ? resolve(request, KeycloakConfig.REGISTRATION_ID) : null;
     }
 
     @Override

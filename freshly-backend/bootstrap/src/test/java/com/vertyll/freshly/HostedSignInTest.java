@@ -61,11 +61,11 @@ class HostedSignInTest {
     private static final String CODE = "code";
     private static final String EMAIL = "ada@freshly.local";
     private static final UUID SUBJECT = UUID.fromString("7d1c9a52-3a43-4c34-9a8f-2f5d7c6f1b10");
-    private static final String USER_PATH = "/users/" + SUBJECT;
+    private static final String USER_PATH = "/api/users/" + SUBJECT;
     private static final long LIFETIME_SECONDS = 300;
     private static final long EXPIRING_SECONDS = 5;
     private static final String CSRF_HEADER = "X-XSRF-TOKEN";
-    private static final String LOGOUT_PATH = "/auth/logout";
+    private static final String LOGOUT_PATH = "/api/auth/logout";
 
     @Autowired
     private MockMvcTester mvc;
@@ -113,7 +113,7 @@ class HostedSignInTest {
         assertThat(query.get("ui_locales")).containsExactly("pl");
         assertThat(query.get("prompt")).containsExactly("create");
         assertThat(query.get("kc_action")).containsExactly("UPDATE_PASSWORD");
-        assertThat(query.get("redirect_uri")).containsExactly("http://localhost:8080/api/v1/auth/callback");
+        assertThat(query.get("redirect_uri")).containsExactly("http://localhost:8080/auth/callback");
     }
 
     @Test
@@ -132,7 +132,7 @@ class HostedSignInTest {
         Browser browser = signedIn(LIFETIME_SECONDS);
 
         assertThat(users.findUser(SUBJECT)).isPresent();
-        assertThat(browser.send(mvc.get().uri("/auth/session"))).hasStatusOk()
+        assertThat(browser.send(mvc.get().uri("/api/auth/session"))).hasStatusOk()
             .bodyJson()
             .extractingPath("$.email")
             .isEqualTo(EMAIL);
@@ -149,7 +149,7 @@ class HostedSignInTest {
 
         assertThat(callback.getResponse().getRedirectedUrl()).endsWith("error=sign_in_failed");
         verify(revocation).revoke(REFRESH_TOKEN);
-        assertThat(browser.send(mvc.get().uri("/auth/session"))).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(browser.send(mvc.get().uri("/api/auth/session"))).hasStatus(HttpStatus.NO_CONTENT);
     }
 
     @Test
@@ -175,7 +175,7 @@ class HostedSignInTest {
         Browser browser = signedIn(EXPIRING_SECONDS);
 
         assertThat(browser.send(mvc.get().uri(USER_PATH))).hasStatus(HttpStatus.UNAUTHORIZED);
-        assertThat(browser.send(mvc.get().uri("/auth/session"))).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(browser.send(mvc.get().uri("/api/auth/session"))).hasStatus(HttpStatus.NO_CONTENT);
     }
 
     @Test
@@ -184,7 +184,7 @@ class HostedSignInTest {
 
         assertThat(browser.send(mvc.post().uri(LOGOUT_PATH))).hasStatus(HttpStatus.FORBIDDEN);
         verify(revocation, never()).revoke(REFRESH_TOKEN);
-        assertThat(browser.send(mvc.get().uri("/auth/session"))).hasStatus(HttpStatus.OK);
+        assertThat(browser.send(mvc.get().uri("/api/auth/session"))).hasStatus(HttpStatus.OK);
     }
 
     @Test
@@ -208,7 +208,10 @@ class HostedSignInTest {
 
         assertThat(
             browser.send(
-                mvc.post().uri("/users").header(CSRF_HEADER, browser.csrfToken()).header("Sec-Fetch-Site", "cross-site")
+                mvc.post()
+                    .uri("/api/users")
+                    .header(CSRF_HEADER, browser.csrfToken())
+                    .header("Sec-Fetch-Site", "cross-site")
             )
         ).hasStatus(HttpStatus.UNAUTHORIZED);
     }
@@ -220,7 +223,7 @@ class HostedSignInTest {
         assertThat(browser.send(mvc.post().uri(LOGOUT_PATH).header(CSRF_HEADER, browser.csrfToken())))
             .hasStatus(HttpStatus.NO_CONTENT);
         verify(revocation).revoke(REFRESH_TOKEN);
-        assertThat(browser.send(mvc.get().uri("/auth/session"))).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(browser.send(mvc.get().uri("/api/auth/session"))).hasStatus(HttpStatus.NO_CONTENT);
     }
 
     @Test
@@ -236,7 +239,7 @@ class HostedSignInTest {
             )
         ).hasStatus(HttpStatus.FORBIDDEN);
         verify(revocation, never()).revoke(REFRESH_TOKEN);
-        assertThat(browser.send(mvc.get().uri("/auth/session"))).hasStatus(HttpStatus.OK);
+        assertThat(browser.send(mvc.get().uri("/api/auth/session"))).hasStatus(HttpStatus.OK);
     }
 
     private Browser signedIn(long accessTokenLifetimeSeconds) {

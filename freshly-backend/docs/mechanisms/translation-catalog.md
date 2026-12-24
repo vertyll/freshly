@@ -17,10 +17,10 @@ a separate layer on top. There are no properties files.
 
 ## The two layers
 
-|             | Source                                                         | Overwritten at start-up |
-|-------------|----------------------------------------------------------------|-------------------------|
-| `defaults`  | the owning module's `TranslationCatalogue`, in code            | **yes, always**         |
-| `overrides` | an administrator, through `PUT /translations/{key}/{language}` | **never**               |
+|             | Source                                                             | Overwritten at start-up |
+|-------------|--------------------------------------------------------------------|-------------------------|
+| `defaults`  | the owning module's `TranslationCatalogue`, in code                | **yes, always**         |
+| `overrides` | an administrator, through `PUT /api/translations/{key}/{language}` | **never**               |
 
 Resolution is `override → default → the key itself`, in a language the request's locale has
 already been narrowed to by `SupportedLocaleConfig` (English when nothing in `Accept-Language`
@@ -39,7 +39,7 @@ reaches everyone who has not overridden that key.
 An override records the default it was written against.
 
 When the module later changes that default, the override keeps winning — it must, or the
-edit was pointless — but `GET /translations/stale` lists every override whose source has
+edit was pointless — but `GET /api/translations/stale` lists every override whose source has
 since changed. Without it, an override written against "Delete account" keeps serving after
 the source becomes "Deactivate account", and the two say different things with nobody the
 wiser.
@@ -111,7 +111,7 @@ Renaming, retiring or moving a key between modules is a migration: [Translation 
 ## Keys nobody declares any more
 
 After every catalog has registered, whatever is stored and was not declared is marked an
-orphan, and `GET /translations/orphans` lists it.
+orphan, and `GET /api/translations/orphans` lists it.
 
 Marked, not deleted: the defaults are gone but somebody's override may not be, and deleting
 it would throw away work to save a row. Retiring a key is a deliberate act — that is what
@@ -170,10 +170,10 @@ something; without it, this feature is a tax on every request. The tag is a hash
 resolved content, not a timestamp — so it changes when the text does and not when a redeployment
 rewrites identical defaults.
 
-**The bundle sits under `/bundles/`, not at `/translations/{language}`.** The endpoint is
+**The bundle sits under `/bundles/`, not at `/api/translations/{language}`.** The endpoint is
 public, so whatever path it has is what the filter chain permits — and a single-segment
 variable matches any single segment, including `stale`. At the shorter path,
-`GET /translations/stale` would reach the filter chain unauthenticated; method security would
+`GET /api/translations/stale` would reach the filter chain unauthenticated; method security would
 still refuse it, but that leaves one layer where the design intends two.
 `PublicEndpointRegistry` cannot catch this, because a pattern is correct in isolation and
 wrong beside its siblings. A public path with a variable segment is worth a second look.

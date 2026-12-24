@@ -13,8 +13,8 @@ GET  /auth/authorize   ->  302 to Keycloak with state, PKCE challenge, ui_locale
                            (?register=true adds prompt=create, ?kc_action=... a whitelisted action)
 GET  /auth/callback    <-  Keycloak returns a code; Spring checks the state against this browser,
                            exchanges the code and checks the ID token; the account is provisioned
-GET  /auth/session         who is signed in, or 204
-POST /auth/logout          revokes the refresh token at Keycloak and ends the session
+GET  /api/auth/session     who is signed in, or 204
+POST /api/auth/logout      revokes the refresh token at Keycloak and ends the session
 ```
 
 After the callback the browser carries one cookie, `__Host-FRESHLY_SESSION` (`HttpOnly`, `Secure`,

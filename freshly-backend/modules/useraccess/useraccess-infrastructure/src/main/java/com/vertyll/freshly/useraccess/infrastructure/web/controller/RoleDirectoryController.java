@@ -13,7 +13,7 @@ import com.vertyll.freshly.web.security.RequirePermission;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/roles")
+@RequestMapping("/api/roles")
 @RequiredArgsConstructor
 public class RoleDirectoryController {
     private final RoleDirectoryQueryUseCase roles;

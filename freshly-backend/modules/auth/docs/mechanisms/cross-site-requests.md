@@ -40,5 +40,5 @@ without a CORS preflight, which `CorsConfig` allows only for the origins of `app
 - Lax still treats another subdomain of the same site as same-site. Such a subdomain cannot plant the `__Host-` CSRF
   cookie, but the bare cookie of the `local` profile has no such guard, and `SessionAccessTokenFilter` also reads
   `Sec-Fetch-Site`: an unsafe method sent from anywhere other than this origin is treated as anonymous and answered
-  `401`, whatever token it carries. `POST /auth/logout` applies the same rule and answers `403`, so another page cannot
-  sign the person out.
+  `401`, whatever token it carries. `POST /api/auth/logout` applies the same rule and answers `403`, so another page
+  cannot sign the person out.

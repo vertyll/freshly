@@ -41,7 +41,7 @@ import com.vertyll.freshly.web.security.RequirePermission;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/translations")
+@RequestMapping("/api/translations")
 @RequiredArgsConstructor
 public class TranslationController {
     private static final String DEFAULT_PAGE = "0";

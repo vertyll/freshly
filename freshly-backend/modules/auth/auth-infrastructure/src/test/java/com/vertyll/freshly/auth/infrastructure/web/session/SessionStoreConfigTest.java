@@ -93,7 +93,7 @@ class SessionStoreConfigTest {
             .clientSecret("secret")
             .clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_BASIC)
             .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
-            .redirectUri("http://localhost:8080/api/v1/auth/callback")
+            .redirectUri("http://localhost:8080/auth/callback")
             .scope("openid", "email")
             .authorizationUri("https://kc/auth")
             .tokenUri("https://kc/token")

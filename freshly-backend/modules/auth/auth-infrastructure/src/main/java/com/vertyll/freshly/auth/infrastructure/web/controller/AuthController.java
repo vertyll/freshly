@@ -30,7 +30,7 @@ import lombok.RequiredArgsConstructor;
 @RequestMapping(AuthController.PATH)
 @RequiredArgsConstructor
 public class AuthController {
-    public static final String PATH = "/auth";
+    public static final String PATH = "/api/auth";
 
     private final SessionUseCase sessions;
     private final OAuth2AuthorizedClientRepository authorizedClients;

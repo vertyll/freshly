@@ -55,7 +55,7 @@ looks to the person like an outage rather than a decision.
 ### `getUser` throws, `findUser` returns empty
 
 Both exist because the callers differ in kind. A controller answering
-`GET /users/{id}` wants the refusal to become a 404 without writing the branch.
+`GET /api/users/{id}` wants the refusal to become a 404 without writing the branch.
 `auth`'s provisioning adapter is asking *in order to decide*, and for it "absent"
 is an answer rather than a failure.
 

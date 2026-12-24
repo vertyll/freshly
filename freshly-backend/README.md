@@ -50,12 +50,12 @@ docker compose -f ../docker-compose.local.yml up -d   # Mongo :27017, Redis :637
 The tests start the same MongoDB and Redis with Testcontainers: `TestcontainersConfiguration` names the images at the
 tags `docker-compose.local.yml` and the cluster run, so a version change updates all three.
 
-Sign in at <http://localhost:8080/api/v1/auth/authorize> (register with
+Sign in at <http://localhost:8080/auth/authorize> (register with
 `?register=true`); Keycloak's pages handle the rest and send you back to Swagger UI with a
 session, so its requests carry your token. The local realm has `admin@freshly.local` (`ADMIN`)
 and `user@freshly.local`, both with the password `freshly-local`; e-mails land in maildev at
-<http://localhost:1080>. The terms and the privacy policy are served at `/api/v1/legal/terms.html`
-and `/api/v1/legal/privacy.html`, and Keycloak links them from the terms every new account accepts.
+<http://localhost:1080>. The terms and the privacy policy are served at `/legal/terms.html`
+and `/legal/privacy.html`, and Keycloak links them from the terms every new account accepts.
 
 `application-local.yml` holds every value the local profile needs; `application-prod.yml`
 holds only `${...}` references to the environment.

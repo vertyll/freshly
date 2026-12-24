@@ -35,7 +35,7 @@ import com.vertyll.freshly.web.security.RequirePermission;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/translations")
+@RequestMapping("/api/translations")
 @RequiredArgsConstructor
 public class TranslationSpreadsheetController {
     private static final String KEY_COLUMN_LABEL = "translation.export.column.key";

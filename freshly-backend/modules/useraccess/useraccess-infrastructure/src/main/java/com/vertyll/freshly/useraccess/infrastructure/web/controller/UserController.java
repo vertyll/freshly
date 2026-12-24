@@ -36,7 +36,7 @@ import com.vertyll.freshly.web.security.RequirePermission;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/users")
+@RequestMapping("/api/users")
 @RequiredArgsConstructor
 public class UserController {
     private static final String DEFAULT_PAGE = "0";
@@ -52,7 +52,7 @@ public class UserController {
     public ResponseEntity<UserResponseDto> createUser(@Valid @RequestBody CreateUserRequestDto request) {
         UserResponseDto body = UserResponseDto.from(commands.createUser(request.toCommand()));
 
-        return ResponseEntity.created(URI.create("/users/" + body.keycloakUserId()))
+        return ResponseEntity.created(URI.create("/api/users/" + body.keycloakUserId()))
             .eTag(ETagUtil.buildWeakETag(body.version()))
             .body(body);
     }

@@ -30,7 +30,7 @@ class FreshlyApplicationTest {
 
     @Test
     void servesPublicEndpointsWithoutToken() throws Exception {
-        mockMvc.perform(get("/translations/languages")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/translations/languages")).andExpect(status().isOk());
     }
 
     @Test
@@ -41,6 +41,6 @@ class FreshlyApplicationTest {
 
     @Test
     void rejectsProtectedEndpointsWithoutToken() throws Exception {
-        mockMvc.perform(get("/users")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/users")).andExpect(status().isUnauthorized());
     }
 }

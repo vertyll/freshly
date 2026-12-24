@@ -44,7 +44,7 @@ to ask and no `Authentication` to test.
 The endpoints are in the Swagger UI: what the caller holds, every declared permission, and reading and replacing what
 a role holds (`If-Match` on the write).
 
-`GET /roles` lives in `useraccess` and lists the realm's roles — what exists, rather than
+`GET /api/roles` lives in `useraccess` and lists the realm's roles — what exists, rather than
 what each one may do. A panel needs both: one fills the left column, the other the
 checkboxes.
 
@@ -77,7 +77,7 @@ at boot rather than at the first silent refusal.
 
 ### The whole set is replaced at once
 
-`PUT /permissions/roles/{role}` takes the complete list and an `If-Match`. That is the shape
+`PUT /api/permissions/roles/{role}` takes the complete list and an `If-Match`. That is the shape
 of the screen — an administrator ticks boxes and saves — and a grant-by-grant API would let
 half a change land, with no version to check against.
 

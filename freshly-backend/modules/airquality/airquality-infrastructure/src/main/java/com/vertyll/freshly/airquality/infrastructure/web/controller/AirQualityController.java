@@ -37,7 +37,7 @@ import com.vertyll.freshly.web.security.RequirePermission;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/air-quality")
+@RequestMapping("/api/air-quality")
 @RequiredArgsConstructor
 @Validated
 public class AirQualityController {
