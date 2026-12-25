@@ -42,7 +42,7 @@ Application with air quality data from IoT sensors.
 - Gradle build system.
 - The application has an exception handling mechanism.
 - The application has a logging mechanism.
-- The application has separate environments for dev and prod.
+- The application has separate environments for local and prod.
 - The application has a dedicated configuration file.
 - The application has Keycloak integration for authentication and authorization.
 - The application has permission management based on keycloak roles.

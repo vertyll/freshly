@@ -45,7 +45,7 @@ level. A health-facing number should not round in the reassuring direction.
 
 ### Repository and analytics are separate ports
 
-`calculateStatistics` and `getRanking` live on `AirQualityAnalyticsPort`, not on
+`statisticsFor` and `ranking` live on `AirQualityAnalyticsPort`, not on
 `AirQualityHistoryRepository`. They are backed by Mongo aggregation pipelines, which is
 the right implementation — averaging two thousand documents in Java to produce six
 numbers is not an improvement in purity.

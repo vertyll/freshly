@@ -20,9 +20,9 @@ freshly-backend/
 │   ├── useraccess/              ← reference module; clone this shape
 │   ├── permission/
 │   ├── airquality/
-│   ├── translation/             editable UI text; see docs/translations.md
+│   ├── translation/             editable UI text; see docs/mechanisms/translation-catalog.md
 │   └── auth/                    browser sessions on Keycloak's hosted sign-in pages
-└── bootstrap/                   the only bootJar; owns application*.yml and i18n profiles: `local` (default) and `prod`
+└── bootstrap/                   the only bootJar; owns application*.yml, profiles: `local` (default) and `prod`
 ```
 
 Each context is **three Gradle projects**, not one:
@@ -113,14 +113,14 @@ enforce the boundary.
 
 ## Where to start reading
 
-| If you want to understand           | Read                                 |
-|-------------------------------------|--------------------------------------|
-| The shape every module follows      | `modules/useraccess/` and its README |
-| Why the inner layers have no Spring | `docs/hexagonal-layering.md`         |
-| How a browser signs in              | `modules/auth/README.md`             |
-| What is shared, and why             | `docs/shared-modules.md`             |
-| How text is stored and edited       | `docs/translations.md`               |
-| Known limitations of the design     | `docs/known-limitations.md`          |
+| If you want to understand           | Read                                     |
+|-------------------------------------|------------------------------------------|
+| The shape every module follows      | `modules/useraccess/` and its README     |
+| Why the inner layers have no Spring | `docs/hexagonal-layering.md`             |
+| How a browser signs in              | `modules/auth/README.md`                 |
+| What is shared, and why             | `docs/shared-modules.md`                 |
+| How text is stored and edited       | `docs/mechanisms/translation-catalog.md` |
+| Known limitations of the design     | `docs/known-limitations.md`              |
 
 Every module has a README covering the decisions specific to it.
 
