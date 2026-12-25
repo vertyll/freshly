@@ -26,7 +26,13 @@ Resolution is `override → default`, and the client shows the key itself when t
 as its key on purpose: `error.user.notFound` on a screen says
 exactly what is missing and where to add it.
 
-A module may declare a key in one language only: the application starts, and an administrator fills in the other, one
+The contract between the code and an administrator:
+
+- the code owns the keys, and ships each with a text in at least one of the supported languages;
+- an administrator gives the texts of the other supported languages, and may reword any;
+- a key or a language is added only in the code, never through the API or an import.
+
+So a module may declare a key in one language only: the application starts, and an administrator fills in the other, one
 text at a time or by an import. Each language is on its own, so an override in one does not stop the other from
 following its default. The build test still demands a text for every error and permission, in one language at least.
 
