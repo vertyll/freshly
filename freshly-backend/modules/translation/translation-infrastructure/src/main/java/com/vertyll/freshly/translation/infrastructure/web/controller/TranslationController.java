@@ -1,7 +1,5 @@
 package com.vertyll.freshly.translation.infrastructure.web.controller;
 
-import java.util.Map;
-
 import jakarta.validation.Valid;
 
 import org.jspecify.annotations.Nullable;
@@ -31,6 +29,7 @@ import com.vertyll.freshly.translation.application.security.TranslationPermissio
 import com.vertyll.freshly.translation.domain.model.SupportedLanguage;
 import com.vertyll.freshly.translation.domain.model.TranslationStatus;
 import com.vertyll.freshly.translation.infrastructure.resolver.CachedTranslationBundles;
+import com.vertyll.freshly.translation.infrastructure.web.dto.CatalogueResponseDto;
 import com.vertyll.freshly.translation.infrastructure.web.dto.OverrideTranslationRequestDto;
 import com.vertyll.freshly.web.http.ETagUtil;
 import com.vertyll.freshly.web.security.PublicEndpoint;
@@ -58,9 +57,13 @@ public class TranslationController {
     /** A client asks each time whether the texts have changed, so that a changed one is not shown as it was. */
     @GetMapping(LANGUAGE_CODE)
     @PublicEndpoint("the sign-in page needs its labels before anyone can sign in")
-    public ResponseEntity<Map<String, String>> bundle(@PathVariable String language) {
-        TranslationBundle bundle = bundles.bundleFor(SupportedLanguage.require(language).tag());
-        return ResponseEntity.ok().eTag(bundle.etag()).cacheControl(CacheControl.noCache()).body(bundle.messages());
+    public ResponseEntity<CatalogueResponseDto> bundle(@PathVariable String language) {
+        String tag = SupportedLanguage.require(language).tag();
+        TranslationBundle bundle = bundles.bundleFor(tag);
+        return ResponseEntity.ok()
+            .eTag(bundle.etag())
+            .cacheControl(CacheControl.noCache())
+            .body(new CatalogueResponseDto(tag, bundle.messages()));
     }
 
     @GetMapping("/languages")
