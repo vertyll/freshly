@@ -30,7 +30,9 @@ class FreshlyApplicationTest {
 
     @Test
     void servesPublicEndpointsWithoutToken() throws Exception {
-        mockMvc.perform(get("/api/translations/languages")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/translations/languages"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.items").isArray());
     }
 
     @Test

@@ -1,6 +1,5 @@
 package com.vertyll.freshly.translation.infrastructure.web.controller;
 
-import java.util.List;
 import java.util.Map;
 
 import jakarta.validation.Valid;
@@ -21,6 +20,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.vertyll.freshly.lang.page.ListResponse;
 import com.vertyll.freshly.lang.page.PageRequest;
 import com.vertyll.freshly.lang.page.PagedResponse;
 import com.vertyll.freshly.translation.application.dto.TranslationBundle;
@@ -65,8 +65,8 @@ public class TranslationController {
 
     @GetMapping("/languages")
     @PublicEndpoint("a client needs the language list to offer a switcher")
-    public List<String> supportedLanguages() {
-        return queries.supportedLanguages();
+    public ListResponse<String> supportedLanguages() {
+        return ListResponse.of(queries.supportedLanguages());
     }
 
     @GetMapping
@@ -82,8 +82,8 @@ public class TranslationController {
 
     @GetMapping("/orphans")
     @RequirePermission(TranslationPermission.Values.TRANSLATIONS_READ)
-    public List<TranslationEntry> orphans() {
-        return queries.orphans();
+    public ListResponse<TranslationEntry> orphans() {
+        return ListResponse.of(queries.orphans());
     }
 
     @PutMapping("/{key}/{language}")

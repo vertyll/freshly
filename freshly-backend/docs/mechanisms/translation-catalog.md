@@ -137,7 +137,7 @@ Renaming, retiring or moving a key between modules is a migration: [Translation 
 ## Keys nobody declares any more
 
 After every catalog has registered, whatever is stored and was not declared is marked an
-orphan, and `GET /api/translations/orphans` lists it.
+orphan, and `GET /api/translations/orphans` lists it in `items`.
 
 Marked, not deleted: the defaults are gone but somebody's override may not be, and deleting
 it would throw away work to save a row. Retiring a key is a deliberate act — that is what

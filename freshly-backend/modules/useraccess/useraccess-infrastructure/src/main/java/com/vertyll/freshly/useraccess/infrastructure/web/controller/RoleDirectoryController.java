@@ -1,11 +1,10 @@
 package com.vertyll.freshly.useraccess.infrastructure.web.controller;
 
-import java.util.List;
-
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.vertyll.freshly.lang.page.ListResponse;
 import com.vertyll.freshly.useraccess.application.port.inbound.query.RoleDirectoryQueryUseCase;
 import com.vertyll.freshly.useraccess.application.security.UserAccessPermission;
 import com.vertyll.freshly.web.security.RequirePermission;
@@ -20,7 +19,7 @@ public class RoleDirectoryController {
 
     @GetMapping
     @RequirePermission(UserAccessPermission.Values.USERS_MANAGE_ROLES)
-    public List<String> availableRoles() {
-        return roles.availableRoles();
+    public ListResponse<String> availableRoles() {
+        return ListResponse.of(roles.availableRoles());
     }
 }

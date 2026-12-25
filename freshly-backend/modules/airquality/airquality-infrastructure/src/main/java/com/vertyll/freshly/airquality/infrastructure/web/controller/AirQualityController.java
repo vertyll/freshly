@@ -1,7 +1,5 @@
 package com.vertyll.freshly.airquality.infrastructure.web.controller;
 
-import java.util.List;
-
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
@@ -29,6 +27,7 @@ import com.vertyll.freshly.airquality.domain.model.AnalysisWindow;
 import com.vertyll.freshly.airquality.domain.model.Coordinates;
 import com.vertyll.freshly.airquality.domain.model.RankingLimit;
 import com.vertyll.freshly.airquality.domain.model.SearchRadius;
+import com.vertyll.freshly.lang.page.ListResponse;
 import com.vertyll.freshly.lang.page.PageRequest;
 import com.vertyll.freshly.lang.page.PagedResponse;
 import com.vertyll.freshly.web.security.PublicEndpoint;
@@ -81,23 +80,23 @@ public class AirQualityController {
 
     @GetMapping("/ranking")
     @PublicEndpoint(PUBLIC_DATA)
-    public List<StationRankingResponse> ranking(
+    public ListResponse<StationRankingResponse> ranking(
         @RequestParam(defaultValue = DEFAULT_DAYS) @Min(1) @Max(90) int days,
         @RequestParam(defaultValue = DEFAULT_LIMIT) @Min(RankingLimit.MIN) @Max(RankingLimit.MAX) int limit
     ) {
-        return queries.ranking(AnalysisWindow.ofDaysStrict(days), RankingLimit.of(limit));
+        return ListResponse.of(queries.ranking(AnalysisWindow.ofDaysStrict(days), RankingLimit.of(limit)));
     }
 
     @GetMapping("/stations/nearby")
     @PublicEndpoint(PUBLIC_DATA)
-    public List<NearbyStationResponse> nearby(
+    public ListResponse<NearbyStationResponse> nearby(
         @RequestParam double latitude,
         @RequestParam double longitude,
         @RequestParam(defaultValue = DEFAULT_RADIUS) @DecimalMin("" + SearchRadius.MIN_KM) @DecimalMax(
             "" + SearchRadius.MAX_KM
         ) double radiusKm
     ) {
-        return queries.stationsNear(new Coordinates(latitude, longitude), SearchRadius.of(radiusKm));
+        return ListResponse.of(queries.stationsNear(new Coordinates(latitude, longitude), SearchRadius.of(radiusKm)));
     }
 
     @PostMapping("/sync")

@@ -1,8 +1,5 @@
 package com.vertyll.freshly.permission.infrastructure.web.controller;
 
-import java.util.List;
-import java.util.Set;
-
 import jakarta.validation.Valid;
 
 import org.jspecify.annotations.Nullable;
@@ -18,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.vertyll.freshly.authz.CallerRoles;
+import com.vertyll.freshly.lang.page.ListResponse;
 import com.vertyll.freshly.permission.application.dto.PermissionModuleResponse;
 import com.vertyll.freshly.permission.application.dto.RoleAuthorityResponse;
 import com.vertyll.freshly.permission.application.port.inbound.command.RoleAuthorityCommandUseCase;
@@ -39,20 +37,20 @@ public class PermissionManagementController {
 
     @GetMapping("/me")
     @ScopedToCaller("returns only the calling user's own permissions")
-    public Set<String> myPermissions(CallerRoles caller) {
-        return queries.permissionsOf(caller);
+    public ListResponse<String> myPermissions(CallerRoles caller) {
+        return ListResponse.of(queries.permissionsOf(caller));
     }
 
     @GetMapping("/declared")
     @RequirePermission(PermissionAdminPermission.Values.PERMISSIONS_READ)
-    public List<PermissionModuleResponse> declaredPermissions() {
-        return queries.declaredPermissions();
+    public ListResponse<PermissionModuleResponse> declaredPermissions() {
+        return ListResponse.of(queries.declaredPermissions());
     }
 
     @GetMapping("/roles")
     @RequirePermission(PermissionAdminPermission.Values.PERMISSIONS_READ)
-    public List<RoleAuthorityResponse> roles() {
-        return queries.listRoles();
+    public ListResponse<RoleAuthorityResponse> roles() {
+        return ListResponse.of(queries.listRoles());
     }
 
     @GetMapping("/roles/{role}")
