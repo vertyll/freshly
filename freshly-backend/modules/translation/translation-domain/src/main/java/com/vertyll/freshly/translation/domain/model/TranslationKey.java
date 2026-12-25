@@ -184,15 +184,15 @@ public final class TranslationKey {
         }
     }
 
-    /** A placeholder nobody fills in would be shown as it is; one left out does no harm. */
+    /**
+     * A placeholder nobody fills in would be shown as it is; one left out does no harm. The code fills in the same ones
+     * whatever the language, so those of every default count, and a text without a default is still checked.
+     */
     private void requireKnownPlaceholders(String languageTag, String text, MessageGrammar grammar) {
-        String currentDefault = defaults.get(languageTag);
-        if (currentDefault == null) {
-            return;
-        }
-
         Set<String> unknown = new TreeSet<>(grammar.placeholdersOf(languageTag, text));
-        unknown.removeAll(grammar.placeholdersOf(languageTag, currentDefault));
+        defaults.forEach(
+            (defaultLanguage, defaultText) -> unknown.removeAll(grammar.placeholdersOf(defaultLanguage, defaultText))
+        );
         if (!unknown.isEmpty()) {
             throw new DomainException(
                 TranslationError.UNKNOWN_PLACEHOLDERS,

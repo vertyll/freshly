@@ -24,9 +24,10 @@ with `error.translation.importWrongColumns`, which names those it must have.
 | Equal to the text the catalog has                     | unchanged, and not checked                 |
 | Equal to the default                                  | the override is **cleared**, not rewritten |
 | Anything else                                         | saved as an override                       |
-| Blank, where the catalog has a text                   | an error                                   |
+| Blank, where the language has a default               | an error                                   |
+| Blank, where the language has no default              | the text is missing; an override goes away |
 | Not a compilable ICU pattern, or with the wrong forms | an error, with the reason                  |
-| With a placeholder the default does not use           | an error, with the placeholder             |
+| With a placeholder no default of the key uses         | an error, with the placeholder             |
 
 A row whose key no module declares, or whose key is in the file twice, is an error of the whole row.
 

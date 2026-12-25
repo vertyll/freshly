@@ -26,14 +26,12 @@ import com.tngtech.archunit.core.importer.ImportOption;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class ErrorMessageCoverageTest {
-    private static final List<String> LANGUAGES = List.of("en", "pl");
-
     private final JavaClasses classes =
             new ClassFileImporter().withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
                 .importPackages("com.vertyll.freshly");
 
     @Test
-    @DisplayName("every DomainError key has a default in every supported language")
+    @DisplayName("every DomainError key has a default")
     void everyErrorKeyHasDefaults() {
         Map<String, Map<String, String>> declared = declaredDefaults();
         Set<DomainError> catalogue = errorCatalogues();
@@ -63,21 +61,6 @@ class ErrorMessageCoverageTest {
                 keys.stream().filter(key -> keys.stream().filter(key::equals).count() > 1).distinct().toList();
 
         assertThat(duplicated).isEmpty();
-    }
-
-    @Test
-    @DisplayName("every declared key carries every supported language")
-    void catalogueCoverageIsComplete() {
-        List<String> gaps = new ArrayList<>();
-
-        declaredDefaults().forEach(
-            (key, texts) -> LANGUAGES.stream()
-                .filter(language -> !texts.containsKey(language))
-                .forEach(language -> gaps.add(key + " [" + language + "]"))
-        );
-
-        assertThat(gaps).as("a key shipped in one language and not another renders as the key for half the users")
-            .isEmpty();
     }
 
     @Test
@@ -121,7 +104,7 @@ class ErrorMessageCoverageTest {
     }
 
     @Test
-    @DisplayName("every declared permission has a description in every supported language")
+    @DisplayName("every declared permission has a description")
     void everyPermissionIsDescribed() {
         Map<String, Map<String, String>> declared = declaredDefaults();
         List<PermissionDescriptor> permissions =
@@ -152,10 +135,7 @@ class ErrorMessageCoverageTest {
         if (texts == null) {
             return List.of(undeclared);
         }
-        return LANGUAGES.stream()
-            .filter(language -> !texts.containsKey(language) || texts.get(language).isBlank())
-            .map(language -> key + " [" + language + "]")
-            .toList();
+        return texts.values().stream().allMatch(String::isBlank) ? List.of(key) : List.of();
     }
 
     private List<PermissionCatalogue> permissionCatalogues() {

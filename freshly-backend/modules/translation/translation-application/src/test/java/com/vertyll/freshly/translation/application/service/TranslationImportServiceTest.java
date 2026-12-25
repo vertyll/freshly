@@ -118,6 +118,19 @@ class TranslationImportServiceTest {
         assertThat(translations.require(SIZE_KEY).overrides()).isEmpty();
     }
 
+    @Test
+    @DisplayName("fills in a language without a default, and takes the text away again")
+    void fillsInAMissingLanguage() {
+        String key = "error.auth.onlyEnglish";
+        translations.saveAll(List.of(TranslationKey.declare(key, "auth", Map.of("en", "Expired."), GRAMMAR)));
+
+        assertThat(importing(row(2, key, "Expired.", "")).updated()).isZero();
+        assertThat(importing(row(2, key, "Expired.", "Wygasło.")).updated()).isEqualTo(1);
+        assertThat(translations.require(key).resolve("pl")).contains("Wygasło.");
+        assertThat(importing(row(2, key, "Expired.", "")).updated()).isEqualTo(1);
+        assertThat(translations.require(key).resolve("pl")).isEmpty();
+    }
+
     private static ImportedRow row(int number, String key, String english, String polish) {
         return new ImportedRow(number, key, Map.of("en", english, "pl", polish));
     }

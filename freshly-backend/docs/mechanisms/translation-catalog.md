@@ -26,6 +26,10 @@ Resolution is `override → default`, and the client shows the key itself when t
 as its key on purpose: `error.user.notFound` on a screen says
 exactly what is missing and where to add it.
 
+A module may declare a key in one language only: the application starts, and an administrator fills in the other, one
+text at a time or by an import. Each language is on its own, so an override in one does not stop the other from
+following its default. The build test still demands a text for every error and permission, in one language at least.
+
 Collapsing these into one map is the obvious simplification, and it destroys the feature.
 The first time somebody fixes a typo in the UI and the next release silently reverts it,
 nobody edits anything again.
@@ -92,9 +96,13 @@ names `{max}` renders the placeholder literally, and only for Polish readers.
 
 ### An override may not invent a placeholder
 
-`TranslationKey.override` refuses text with a placeholder the default it replaces does not use: nobody
+`TranslationKey.override` refuses text with a placeholder no default of the key uses: nobody
 fills it in, and it renders as a literal `{limit}`, although the translation looks saved cleanly. Leaving one out is
 fine, as "Too short" says enough without `{min}`, and so is reordering — that is the point of naming them.
+
+The defaults of all languages count, as the code fills in the same placeholders whatever the language; a text in a
+language without a default is checked by those of the others. Whether a text without a placeholder still says enough is
+for the person who writes it: no check can tell.
 
 The rule lives in the aggregate rather than in a service, so the admin endpoint and the
 spreadsheet import cannot disagree about it. The grammar itself arrives as a method argument
@@ -157,7 +165,8 @@ The endpoints are in the Swagger UI. Three things about them are not visible the
 signed in.
 
 **The ETag is not decoration.** A bundle is a few hundred keys and every page load needs all
-of them. With revalidation the second request onward is an empty 304 until somebody edits
+of them. `Cache-Control: no-cache` makes a browser ask each time, so a correction is never
+shown late, and the second request onward is an empty 304 until somebody edits
 something; without it, this feature is a tax on every request. The tag is a hash of the
 resolved content, not a timestamp — so it changes when the text does and not when a redeployment
 rewrites identical defaults.
@@ -170,6 +179,13 @@ the filter chain permits — and a plain single-segment variable matches any sin
 
 Keys cannot be created through the API at all; see
 [the module](../../modules/translation/README.md#keys-cannot-be-created-through-the-api).
+
+## The language of a request
+
+The bundle's address names the language, and every other answer carries keys, so no answer depends on
+`Accept-Language` and none needs `Vary`. The one use of the header is the sign-in, whose language goes to Keycloak as
+`ui_locales`. Languages are named by the BCP 47 tags `en` and `pl`; a tag with a country, such as `pl-PL`, is for a
+client that writes dates and numbers.
 
 ## Decisions worth knowing
 

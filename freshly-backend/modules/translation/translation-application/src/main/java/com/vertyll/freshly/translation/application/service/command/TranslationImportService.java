@@ -85,6 +85,9 @@ public class TranslationImportService implements TranslationImportUseCase {
     private List<RejectedTranslation> rejectedTexts(ImportedRow row, TranslationKey key) {
         List<RejectedTranslation> rejections = new ArrayList<>();
         changedTexts(row, key).forEach((language, text) -> {
+            if (mayStayBlank(key, language, text)) {
+                return;
+            }
             try {
                 key.requireAcceptable(language, text, grammar);
             } catch (DomainException refused) {
@@ -106,8 +109,12 @@ public class TranslationImportService implements TranslationImportUseCase {
         return changed;
     }
 
+    private static boolean mayStayBlank(TranslationKey key, String language, String text) {
+        return text.isEmpty() && !key.defaults().containsKey(language);
+    }
+
     private void apply(TranslationKey key, String language, String text, String author) {
-        if (text.equals(key.defaults().get(language))) {
+        if (text.equals(key.defaults().get(language)) || mayStayBlank(key, language, text)) {
             key.clearOverride(language);
         } else {
             key.override(language, text, author, grammar);

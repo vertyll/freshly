@@ -1,6 +1,5 @@
 package com.vertyll.freshly.translation.infrastructure.web.controller;
 
-import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
@@ -9,7 +8,6 @@ import jakarta.validation.Valid;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -52,29 +50,16 @@ public class TranslationController {
      */
     private static final String LANGUAGE_CODE = "/{language:[a-z][a-z]}";
 
-    private static final Duration BUNDLE_MAX_AGE = Duration.ofMinutes(5);
-
     private final TranslationQueryUseCase queries;
     private final TranslationAdminUseCase admin;
     private final CachedTranslationBundles bundles;
 
+    /** A client asks each time whether the texts have changed, so that a changed one is not shown as it was. */
     @GetMapping(LANGUAGE_CODE)
     @PublicEndpoint("the sign-in page needs its labels before anyone can sign in")
-    public ResponseEntity<Map<String, String>> bundle(
-        @PathVariable String language,
-        @RequestHeader(value = HttpHeaders.IF_NONE_MATCH, required = false) @Nullable String ifNoneMatch
-    ) {
+    public ResponseEntity<Map<String, String>> bundle(@PathVariable String language) {
         TranslationBundle bundle = bundles.bundleFor(SupportedLanguage.require(language).tag());
-        String etag = "\"" + bundle.etag() + "\"";
-
-        if (etag.equals(ifNoneMatch)) {
-            return ResponseEntity.status(HttpStatus.NOT_MODIFIED).eTag(etag).build();
-        }
-
-        return ResponseEntity.ok()
-            .eTag(etag)
-            .cacheControl(CacheControl.maxAge(BUNDLE_MAX_AGE).mustRevalidate())
-            .body(bundle.messages());
+        return ResponseEntity.ok().eTag(bundle.etag()).cacheControl(CacheControl.noCache()).body(bundle.messages());
     }
 
     @GetMapping("/languages")

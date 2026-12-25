@@ -141,6 +141,20 @@ class TranslationKeyTest {
         }
 
         @Test
+        @DisplayName("checks a language without a default against the placeholders of the others")
+        void checksALanguageWithoutADefault() {
+            TranslationKey key =
+                    TranslationKey.declare("validation.max", CONTEXT, Map.of("en", "At most {max}."), GRAMMAR);
+
+            assertThatThrownBy(() -> key.override("pl", "Najwyżej {limit}.", "mikolaj", GRAMMAR))
+                .extracting(e -> ((DomainException) e).error())
+                .isEqualTo(TranslationError.UNKNOWN_PLACEHOLDERS);
+
+            key.override("pl", "Najwyżej {max}.", "mikolaj", GRAMMAR);
+            assertThat(key.resolve("pl")).contains("Najwyżej {max}.");
+        }
+
+        @Test
         @DisplayName("accepts an override that leaves a placeholder out")
         void acceptsAPlaceholderLeftOut() {
             TranslationKey key = TranslationKey
