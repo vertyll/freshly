@@ -34,7 +34,8 @@ The contract between the code and an administrator:
 
 So a module may declare a key in one language only: the application starts, and an administrator fills in the other, one
 text at a time or by an import. Each language is on its own, so an override in one does not stop the other from
-following its default. The build test still demands a text for every error and permission, in one language at least.
+following its default. A key declared without any text, or with a blank one, stops the start. The build test still
+demands a text for every error and permission, in one language at least.
 
 Collapsing these into one map is the obvious simplification, and it destroys the feature.
 The first time somebody fixes a typo in the UI and the next release silently reverts it,
@@ -47,11 +48,16 @@ reaches everyone who has not overridden that key.
 
 An override records the default it was written against.
 
-When the module later changes that default, the override keeps winning — it must, or the
-edit was pointless — but `GET /api/translations/stale` lists every override whose source has
-since changed. Without it, an override written against "Delete account" keeps serving after
-the source becomes "Deactivate account", and the two say different things with nobody the
-wiser.
+When the module later changes that default, the override keeps winning — it must, or the edit was pointless — but `GET
+/api/translations?status=STALE` lists every override whose source has since changed, each with the default it was
+written against in `overriddenDefault`. Without it, an override written against "Delete account" keeps serving after the
+source becomes "Deactivate account", and the two say different things with nobody the wiser.
+
+An administrator who still wants the override saves the same text again, which is then written against the new default;
+one who wants the new default clears the override. An override equal to its default is none, and a text filled in where
+the language had no default goes stale once the module declares one.
+
+`status` also takes `MISSING`, the keys without a text in some language, and `OVERRIDDEN`.
 
 ## The message format is ICU
 
@@ -178,8 +184,8 @@ resolved content, not a timestamp — so it changes when the text does and not w
 rewrites identical defaults.
 
 **The bundle's address accepts two letters and nothing else.** The endpoint is public, so whatever path it has is what
-the filter chain permits — and a plain single-segment variable matches any single segment, including `stale` and
-`orphans`, which would then reach method security unauthenticated: one layer where the design intends two.
+the filter chain permits — and a plain single-segment variable matches any single segment, including `orphans`,
+which would then reach method security unauthenticated: one layer where the design intends two.
 `PublicEndpointRegistry` cannot catch this, because a pattern is correct in isolation and wrong beside its siblings.
 `{language:[a-z][a-z]}` matches a language code and no sibling, and `FreshlyApplicationTest` pins it.
 

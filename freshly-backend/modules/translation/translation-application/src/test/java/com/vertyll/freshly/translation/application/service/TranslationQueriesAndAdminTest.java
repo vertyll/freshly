@@ -15,7 +15,6 @@ import com.vertyll.freshly.lang.error.DomainError;
 import com.vertyll.freshly.lang.error.DomainException;
 import com.vertyll.freshly.lang.logging.RecordingUseCaseLogger;
 import com.vertyll.freshly.lang.page.PageRequest;
-import com.vertyll.freshly.lang.page.PageResult;
 import com.vertyll.freshly.lang.page.PagedResponse;
 import com.vertyll.freshly.translation.application.command.OverrideTranslationCommand;
 import com.vertyll.freshly.translation.application.dto.TranslationBundle;
@@ -25,6 +24,7 @@ import com.vertyll.freshly.translation.application.service.query.TranslationQuer
 import com.vertyll.freshly.translation.domain.error.TranslationError;
 import com.vertyll.freshly.translation.domain.model.MessageGrammar;
 import com.vertyll.freshly.translation.domain.model.TranslationKey;
+import com.vertyll.freshly.translation.domain.model.TranslationStatus;
 import com.vertyll.freshly.translation.domain.repository.TranslationRepository;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -156,8 +156,8 @@ class TranslationQueriesAndAdminTest {
 
     @Test
     void listingAndSearchingGiveEntriesWithTheirCounts() {
-        PagedResponse<TranslationEntry> listed = queries.list(new PageRequest(0, 10));
-        PagedResponse<TranslationEntry> found = queries.search("tokenExpired", new PageRequest(0, 10));
+        PagedResponse<TranslationEntry> listed = queries.list(null, null, new PageRequest(0, 10));
+        PagedResponse<TranslationEntry> found = queries.list("TokenExpired", null, new PageRequest(0, 10));
 
         assertThat(listed.items()).extracting(TranslationEntry::key).containsExactly(KEY);
         assertThat(found.pagination().total()).isEqualTo(1);
@@ -170,10 +170,48 @@ class TranslationQueriesAndAdminTest {
             .orElseThrow()
             .refreshDefaults("auth", Map.of("en", "Link expired.", "pl", "Link stracił ważność."), GRAMMAR);
 
-        assertThat(queries.staleOverrides()).singleElement().satisfies(entry -> {
+        assertThat(inStatus(TranslationStatus.STALE)).singleElement().satisfies(entry -> {
             assertThat(entry.hasStaleOverride()).isTrue();
             assertThat(entry.values().get("pl").stale()).isTrue();
+            assertThat(entry.values().get("pl").overriddenDefault()).isEqualTo("Link wygasł.");
         });
+    }
+
+    @Test
+    void aStaleOverrideSavedAgainIsWrittenAgainstTheNewDefault() {
+        overrideInPolish("Odnośnik wygasł.", STORED_VERSION);
+        translations.findByKey(KEY)
+            .orElseThrow()
+            .refreshDefaults("auth", Map.of("en", "Link expired.", "pl", "Link stracił ważność."), GRAMMAR);
+
+        overrideInPolish("Odnośnik wygasł.", STORED_VERSION);
+
+        assertThat(inStatus(TranslationStatus.STALE)).isEmpty();
+        assertThat(inStatus(TranslationStatus.OVERRIDDEN)).hasSize(1);
+    }
+
+    @Test
+    void aKeyWithoutATextInALanguageIsMissingUntilItIsFilledIn() {
+        translations.save(
+            TranslationKey.reconstitute("error.auth.new", "auth", true, Map.of("en", "New."), Map.of(), STORED_VERSION)
+        );
+        assertThat(inStatus(TranslationStatus.MISSING)).extracting(TranslationEntry::key)
+            .containsExactly("error.auth.new");
+
+        admin.override(new OverrideTranslationCommand("error.auth.new", "pl", "Nowe.", EDITOR, STORED_VERSION));
+
+        assertThat(inStatus(TranslationStatus.MISSING)).isEmpty();
+    }
+
+    @Test
+    void anOverrideThatSaysWhatTheDefaultSaysIsNone() {
+        overrideInPolish("Link wygasł.", STORED_VERSION);
+
+        assertThat(inStatus(TranslationStatus.OVERRIDDEN)).isEmpty();
+    }
+
+    private List<TranslationEntry> inStatus(TranslationStatus status) {
+        return queries.list(null, status, new PageRequest(0, 10)).items();
     }
 
     @Test
@@ -235,17 +273,6 @@ class TranslationQueriesAndAdminTest {
         @Override
         public void deleteByKey(String key) {
             keys.remove(key);
-        }
-
-        @Override
-        public PageResult<TranslationKey> findAll(PageRequest pageRequest) {
-            return new PageResult<>(findAll(), pageRequest.page(), pageRequest.size(), keys.size());
-        }
-
-        @Override
-        public PageResult<TranslationKey> search(String fragment, PageRequest pageRequest) {
-            List<TranslationKey> found = keys.values().stream().filter(key -> key.key().contains(fragment)).toList();
-            return new PageResult<>(found, pageRequest.page(), pageRequest.size(), found.size());
         }
     }
 }

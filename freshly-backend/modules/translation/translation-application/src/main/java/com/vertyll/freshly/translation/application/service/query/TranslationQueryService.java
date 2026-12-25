@@ -5,17 +5,22 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
 
+import org.jspecify.annotations.Nullable;
+
 import com.vertyll.freshly.lang.page.PageRequest;
+import com.vertyll.freshly.lang.page.PageResult;
 import com.vertyll.freshly.lang.page.PagedResponse;
 import com.vertyll.freshly.translation.application.dto.TranslationBundle;
 import com.vertyll.freshly.translation.application.dto.TranslationEntry;
 import com.vertyll.freshly.translation.application.port.inbound.query.TranslationQueryUseCase;
 import com.vertyll.freshly.translation.domain.model.SupportedLanguage;
 import com.vertyll.freshly.translation.domain.model.TranslationKey;
+import com.vertyll.freshly.translation.domain.model.TranslationStatus;
 import com.vertyll.freshly.translation.domain.repository.TranslationRepository;
 
 public class TranslationQueryService implements TranslationQueryUseCase {
@@ -46,23 +51,23 @@ public class TranslationQueryService implements TranslationQueryUseCase {
         return translations.findByKey(key).flatMap(found -> found.resolve(supported.tag()));
     }
 
+    /** Filtered here rather than by the store: the catalog is bounded by the code, and the domain knows a status. */
     @Override
-    public PagedResponse<TranslationEntry> list(PageRequest pageRequest) {
-        return PagedResponse.from(translations.findAll(pageRequest)).map(this::toEntry);
-    }
-
-    @Override
-    public PagedResponse<TranslationEntry> search(String fragment, PageRequest pageRequest) {
-        return PagedResponse.from(translations.search(fragment, pageRequest)).map(this::toEntry);
-    }
-
-    @Override
-    public List<TranslationEntry> staleOverrides() {
-        return translations.findAll()
+    public PagedResponse<TranslationEntry> list(
+        @Nullable String fragment,
+        @Nullable TranslationStatus status,
+        PageRequest pageRequest
+    ) {
+        String needle = fragment == null ? "" : fragment.strip().toLowerCase(Locale.ROOT);
+        List<TranslationKey> found = translations.findAll()
             .stream()
-            .filter(key -> !key.staleOverrides().isEmpty())
-            .map(this::toEntry)
+            .filter(key -> key.key().toLowerCase(Locale.ROOT).contains(needle) || key.context().contains(needle))
+            .filter(key -> status == null || key.isIn(status, SupportedLanguage.tags()))
             .toList();
+        List<TranslationKey> page =
+                found.stream().skip((long) pageRequest.page() * pageRequest.size()).limit(pageRequest.size()).toList();
+        return PagedResponse.from(new PageResult<>(page, pageRequest.page(), pageRequest.size(), found.size()))
+            .map(this::toEntry);
     }
 
     @Override

@@ -27,7 +27,7 @@ class TranslationSpreadsheetTest {
     private final TranslationSpreadsheet spreadsheet = new TranslationSpreadsheet();
 
     private static LanguageValue byDefault(String text) {
-        return new LanguageValue(text, null, null, null, false);
+        return new LanguageValue(text, null, null, null, null, false);
     }
 
     private static TranslationEntry entry(String key, LanguageValue english, LanguageValue polish) {
@@ -67,7 +67,7 @@ class TranslationSpreadsheetTest {
 
     @Test
     void anOverrideIsWrittenInsteadOfTheDefault() {
-        LanguageValue overridden = new LanguageValue("Hello", "Hi", "editor", null, false);
+        LanguageValue overridden = new LanguageValue("Hello", "Hi", "Hello", "editor", null, false);
 
         assertThat(reread(entry("a.key", overridden, byDefault("Witaj"))))
             .containsExactly(new ImportedRow(2, "a.key", Map.of("en", "Hi", "pl", "Witaj")));
@@ -75,7 +75,7 @@ class TranslationSpreadsheetTest {
 
     @Test
     void aLanguageWithoutTextIsReadAsEmpty() {
-        LanguageValue empty = new LanguageValue(null, null, null, null, false);
+        LanguageValue empty = new LanguageValue(null, null, null, null, null, false);
 
         assertThat(reread(entry("a.key", byDefault("Hello"), empty)))
             .containsExactly(new ImportedRow(2, "a.key", Map.of("en", "Hello", "pl", "")));

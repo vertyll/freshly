@@ -5,14 +5,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.regex.Pattern;
 
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 
-import com.vertyll.freshly.lang.page.PageRequest;
-import com.vertyll.freshly.lang.page.PageResult;
 import com.vertyll.freshly.translation.domain.model.TranslationKey;
 import com.vertyll.freshly.translation.domain.repository.TranslationRepository;
 import com.vertyll.freshly.translation.infrastructure.persistence.document.TranslationKeyDocument;
@@ -74,29 +70,6 @@ public class TranslationPersistenceAdapter implements TranslationRepository {
     @Override
     public void deleteByKey(String key) {
         repository.deleteById(key);
-    }
-
-    @Override
-    public PageResult<TranslationKey> findAll(PageRequest pageRequest) {
-        return toPage(repository.findAll(pageable(pageRequest)), pageRequest);
-    }
-
-    @Override
-    public PageResult<TranslationKey> search(String fragment, PageRequest pageRequest) {
-        return toPage(repository.search(Pattern.quote(fragment), pageable(pageRequest)), pageRequest);
-    }
-
-    private static org.springframework.data.domain.PageRequest pageable(PageRequest pageRequest) {
-        return org.springframework.data.domain.PageRequest.of(pageRequest.page(), pageRequest.size(), BY_KEY);
-    }
-
-    private static PageResult<TranslationKey> toPage(Page<TranslationKeyDocument> page, PageRequest request) {
-        return new PageResult<>(
-            page.getContent().stream().map(TranslationPersistenceAdapter::toDomain).toList(),
-            request.page(),
-            request.size(),
-            page.getTotalElements()
-        );
     }
 
     private static TranslationKeyDocument toDocument(TranslationKey key) {

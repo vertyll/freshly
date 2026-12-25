@@ -18,6 +18,7 @@ public enum TranslationError implements DomainError {
     IMPORT_REJECTED("error.translation.importRejected", ErrorKind.INVALID),
     UNATTRIBUTABLE_AUTHOR("error.translation.unattributableAuthor", ErrorKind.INVALID),
 
+    TEXT_MISSING("error.translation.textMissing", ErrorKind.MISCONFIGURED),
     KEY_OWNED_BY_ANOTHER_CONTEXT("error.translation.keyOwnedByAnotherContext", ErrorKind.MISCONFIGURED),
 
     VERSION_MISMATCH("error.common.versionMismatch", ErrorKind.PRECONDITION_FAILED);

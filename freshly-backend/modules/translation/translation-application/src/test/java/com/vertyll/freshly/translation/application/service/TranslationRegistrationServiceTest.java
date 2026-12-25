@@ -14,8 +14,6 @@ import org.junit.jupiter.api.Test;
 
 import com.vertyll.freshly.i18n.IcuMessages;
 import com.vertyll.freshly.lang.logging.RecordingUseCaseLogger;
-import com.vertyll.freshly.lang.page.PageRequest;
-import com.vertyll.freshly.lang.page.PageResult;
 import com.vertyll.freshly.translation.application.service.command.TranslationRegistrationService;
 import com.vertyll.freshly.translation.domain.model.MessageGrammar;
 import com.vertyll.freshly.translation.domain.model.TranslationKey;
@@ -214,16 +212,6 @@ class TranslationRegistrationServiceTest {
         @Override
         public List<TranslationKey> findAll() {
             return new ArrayList<>(stored.values());
-        }
-
-        @Override
-        public PageResult<TranslationKey> findAll(PageRequest pageRequest) {
-            return PageResult.empty(pageRequest);
-        }
-
-        @Override
-        public PageResult<TranslationKey> search(String fragment, PageRequest pageRequest) {
-            return PageResult.empty(pageRequest);
         }
     }
 }

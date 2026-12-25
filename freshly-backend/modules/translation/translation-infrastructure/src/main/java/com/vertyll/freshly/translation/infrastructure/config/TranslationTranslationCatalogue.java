@@ -63,6 +63,15 @@ public class TranslationTranslationCatalogue implements TranslationCatalogue {
             )
         );
         defaults.put(
+            "error.translation.textMissing",
+            Map.of(
+                "en",
+                "The key {key} is declared without a text, or with a blank one.",
+                "pl",
+                "Klucz {key} jest zadeklarowany bez tekstu albo z pustym tekstem."
+            )
+        );
+        defaults.put(
             "error.translation.invalidPattern",
             Map.of(
                 "en",

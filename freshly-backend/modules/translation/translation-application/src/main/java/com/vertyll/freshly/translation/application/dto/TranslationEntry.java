@@ -25,6 +25,7 @@ public record TranslationEntry(
     public record LanguageValue(
         @Nullable String defaultText,
         @Nullable String overrideText,
+        @Nullable String overriddenDefault,
         @Nullable String author,
         @Nullable Instant overriddenAt,
         boolean stale
@@ -34,8 +35,15 @@ public record TranslationEntry(
             TranslationKey.@Nullable LanguageOverride override,
             boolean stale
         ) {
-            return override == null ? new LanguageValue(defaultText, null, null, null, stale)
-                    : new LanguageValue(defaultText, override.text(), override.author(), override.at(), stale);
+            return override == null ? new LanguageValue(defaultText, null, null, null, null, stale)
+                    : new LanguageValue(
+                        defaultText,
+                        override.text(),
+                        override.sourceDefault(),
+                        override.author(),
+                        override.at(),
+                        stale
+                    );
         }
     }
 

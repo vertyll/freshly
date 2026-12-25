@@ -2,8 +2,10 @@ package com.vertyll.freshly.translation.domain.model;
 
 import java.time.Instant;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
@@ -58,7 +60,7 @@ public final class TranslationKey {
         Map<String, String> defaults,
         MessageGrammar grammar
     ) {
-        requireRenderable(key, defaults, grammar);
+        requireRenderable(requireValidKey(key), defaults, grammar);
         return new TranslationKey(key, context, true, defaults, Map.of(), null);
     }
 
@@ -84,6 +86,7 @@ public final class TranslationKey {
 
         defaults.clear();
         defaults.putAll(newDefaults);
+        overrides.entrySet().removeIf(entry -> entry.getValue().text().equals(newDefaults.get(entry.getKey())));
         declared = true;
     }
 
@@ -99,9 +102,14 @@ public final class TranslationKey {
         other.overrides.forEach(overrides::putIfAbsent);
     }
 
+    /** The same text again is one written against the present default, and the default itself is no override. */
     public void override(String languageTag, String text, String author, MessageGrammar grammar) {
         requireAcceptable(languageTag, text, grammar);
 
+        if (text.equals(defaults.get(languageTag))) {
+            overrides.remove(languageTag);
+            return;
+        }
         overrides.put(languageTag, new LanguageOverride(text, defaults.get(languageTag), author, Instant.now()));
     }
 
@@ -143,12 +151,20 @@ public final class TranslationKey {
     public Map<String, LanguageOverride> staleOverrides() {
         Map<String, LanguageOverride> stale = new LinkedHashMap<>();
         overrides.forEach((language, override) -> {
-            String sourceDefault = override.sourceDefault();
-            if (sourceDefault != null && !sourceDefault.equals(defaults.get(language))) {
+            if (!Objects.equals(override.sourceDefault(), defaults.get(language))) {
                 stale.put(language, override);
             }
         });
         return Map.copyOf(stale);
+    }
+
+    /** A key is in a status when any of the languages is. */
+    public boolean isIn(TranslationStatus status, Collection<String> languages) {
+        return switch (status) {
+            case MISSING -> languages.stream().anyMatch(language -> resolve(language).isEmpty());
+            case OVERRIDDEN -> !overrides.isEmpty();
+            case STALE -> !staleOverrides().isEmpty();
+        };
     }
 
     public String key() {
@@ -202,6 +218,9 @@ public final class TranslationKey {
     }
 
     private static void requireRenderable(String key, Map<String, String> texts, MessageGrammar grammar) {
+        if (texts.isEmpty() || texts.values().stream().anyMatch(String::isBlank)) {
+            throw new DomainException(TranslationError.TEXT_MISSING, Map.of(KEY_PARAM, key));
+        }
         texts.forEach((languageTag, text) -> grammar.rejectionReason(languageTag, text).ifPresent(reason -> {
             throw new DomainException(
                 TranslationError.INVALID_PATTERN,

@@ -29,6 +29,7 @@ import com.vertyll.freshly.translation.application.port.inbound.command.Translat
 import com.vertyll.freshly.translation.application.port.inbound.query.TranslationQueryUseCase;
 import com.vertyll.freshly.translation.application.security.TranslationPermission;
 import com.vertyll.freshly.translation.domain.model.SupportedLanguage;
+import com.vertyll.freshly.translation.domain.model.TranslationStatus;
 import com.vertyll.freshly.translation.infrastructure.resolver.CachedTranslationBundles;
 import com.vertyll.freshly.translation.infrastructure.web.dto.OverrideTranslationRequestDto;
 import com.vertyll.freshly.web.http.ETagUtil;
@@ -46,7 +47,7 @@ public class TranslationController {
 
     /**
      * Two letters and nothing else, so that the public address does not match the protected ones
-     * beside it, such as {@code /stale}.
+     * beside it, such as {@code /orphans}.
      */
     private static final String LANGUAGE_CODE = "/{language:[a-z][a-z]}";
 
@@ -72,18 +73,11 @@ public class TranslationController {
     @RequirePermission(TranslationPermission.Values.TRANSLATIONS_READ)
     public PagedResponse<TranslationEntry> list(
         @RequestParam(required = false) @Nullable String search,
+        @RequestParam(required = false) @Nullable TranslationStatus status,
         @RequestParam(defaultValue = DEFAULT_PAGE) int page,
         @RequestParam(defaultValue = DEFAULT_SIZE) int size
     ) {
-        PageRequest pageRequest = new PageRequest(page, size);
-
-        return search == null || search.isBlank() ? queries.list(pageRequest) : queries.search(search, pageRequest);
-    }
-
-    @GetMapping("/stale")
-    @RequirePermission(TranslationPermission.Values.TRANSLATIONS_READ)
-    public List<TranslationEntry> staleOverrides() {
-        return queries.staleOverrides();
+        return queries.list(search, status, new PageRequest(page, size));
     }
 
     @GetMapping("/orphans")

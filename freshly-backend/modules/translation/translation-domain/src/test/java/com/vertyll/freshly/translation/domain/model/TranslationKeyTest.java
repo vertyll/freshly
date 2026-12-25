@@ -1,5 +1,6 @@
 package com.vertyll.freshly.translation.domain.model;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -45,6 +46,17 @@ class TranslationKeyTest {
             assertThatThrownBy(() -> TranslationKey.declare("TokenExpired", CONTEXT, Map.of(), GRAMMAR))
                 .extracting(e -> ((DomainException) e).error())
                 .isEqualTo(TranslationError.INVALID_KEY_FORMAT);
+        }
+
+        @Test
+        @DisplayName("a key needs a text in one language at least, and none may be blank")
+        void refusesAKeyWithoutAText() {
+            List.of(Map.<String, String>of(), Map.of("en", " "), Map.of("en", "Expired.", "pl", ""))
+                .forEach(
+                    texts -> assertThatThrownBy(() -> TranslationKey.declare(KEY, CONTEXT, texts, GRAMMAR))
+                        .extracting(e -> ((DomainException) e).error())
+                        .isEqualTo(TranslationError.TEXT_MISSING)
+                );
         }
 
         @Test

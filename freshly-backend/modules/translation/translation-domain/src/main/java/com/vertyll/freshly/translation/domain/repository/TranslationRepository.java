@@ -5,8 +5,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import com.vertyll.freshly.lang.page.PageRequest;
-import com.vertyll.freshly.lang.page.PageResult;
 import com.vertyll.freshly.translation.domain.model.TranslationKey;
 
 public interface TranslationRepository {
@@ -25,8 +23,4 @@ public interface TranslationRepository {
     List<TranslationKey> findOrphaned();
 
     void deleteByKey(String key);
-
-    PageResult<TranslationKey> findAll(PageRequest pageRequest);
-
-    PageResult<TranslationKey> search(String fragment, PageRequest pageRequest);
 }
