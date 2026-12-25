@@ -71,7 +71,7 @@ val documentedLibraries =
     listOf(
         DocumentedLibrary("shared-lang", "Errors, paging, version guard and the ports every module shares", true),
         DocumentedLibrary("shared-authz", "The permission vocabulary and the authorization SPI", true),
-        DocumentedLibrary("shared-i18n", "ICU message patterns: writing, checking and rendering them", true),
+        DocumentedLibrary("shared-i18n", "ICU message patterns: writing and checking them", true),
         DocumentedLibrary("shared-infra", "Transaction proxy, use-case logger and cache manager", false),
         DocumentedLibrary(
             "shared-web",

@@ -6,7 +6,6 @@ plugins {
 dependencies {
     api(project(":platform:shared-lang"))
     api(project(":platform:shared-authz"))
-    api(project(":platform:shared-i18n"))
 
     api(libs.spring.boot.starter.webmvc)
     api(libs.spring.boot.starter.validation)

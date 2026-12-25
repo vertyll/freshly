@@ -13,7 +13,7 @@ import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.Test;
 
 import com.vertyll.freshly.lang.error.DomainException;
-import com.vertyll.freshly.translation.application.command.ImportedTranslation;
+import com.vertyll.freshly.translation.application.command.ImportedRow;
 import com.vertyll.freshly.translation.application.dto.TranslationEntry;
 import com.vertyll.freshly.translation.application.dto.TranslationEntry.LanguageValue;
 import com.vertyll.freshly.translation.domain.error.TranslationError;
@@ -23,7 +23,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class TranslationSpreadsheetTest {
     private static final List<String> LANGUAGES = List.of("en", "pl");
-    private static final List<String> HEADERS = List.of("key", "context", "en", "pl");
 
     private final TranslationSpreadsheet spreadsheet = new TranslationSpreadsheet();
 
@@ -35,14 +34,15 @@ class TranslationSpreadsheetTest {
         return new TranslationEntry(key, "web", Map.of("en", english, "pl", polish), false, 1L);
     }
 
-    private List<ImportedTranslation> reread(TranslationEntry... entries) {
-        byte[] written = spreadsheet.write(HEADERS, LANGUAGES, List.of(entries));
+    private List<ImportedRow> reread(TranslationEntry... entries) {
+        byte[] written = spreadsheet.write(LANGUAGES, List.of(entries));
         return spreadsheet.read(new ByteArrayInputStream(written), LANGUAGES);
     }
 
     private static byte[] workbook(int... rows) throws IOException {
         try (XSSFWorkbook workbook = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             Sheet sheet = workbook.createSheet("translations");
+            header(sheet);
             for (int row : rows) {
                 sheet.createRow(row).createCell(0).setCellValue("error.key");
             }
@@ -51,64 +51,74 @@ class TranslationSpreadsheetTest {
         }
     }
 
+    private static void header(Sheet sheet) {
+        Row header = sheet.createRow(0);
+        List<String> names = List.of("key", "module", "en", "pl");
+        for (int column = 0; column < names.size(); column++) {
+            header.createCell(column).setCellValue(names.get(column));
+        }
+    }
+
     @Test
     void whatIsWrittenIsReadBackWithItsRowNumbers() {
-        List<ImportedTranslation> rows = reread(entry("a.key", byDefault("Hello"), byDefault("Witaj")));
-
-        assertThat(rows).containsExactly(
-            new ImportedTranslation("a.key", "en", "Hello", 2),
-            new ImportedTranslation("a.key", "pl", "Witaj", 2)
-        );
+        assertThat(reread(entry("a.key", byDefault("Hello"), byDefault("Witaj"))))
+            .containsExactly(new ImportedRow(2, "a.key", Map.of("en", "Hello", "pl", "Witaj")));
     }
 
     @Test
     void anOverrideIsWrittenInsteadOfTheDefault() {
         LanguageValue overridden = new LanguageValue("Hello", "Hi", "editor", null, false);
 
-        List<ImportedTranslation> rows = reread(entry("a.key", overridden, byDefault("Witaj")));
-
-        assertThat(rows).extracting(ImportedTranslation::text).containsExactly("Hi", "Witaj");
+        assertThat(reread(entry("a.key", overridden, byDefault("Witaj"))))
+            .containsExactly(new ImportedRow(2, "a.key", Map.of("en", "Hi", "pl", "Witaj")));
     }
 
     @Test
-    void aLanguageWithoutTextGivesNoRow() {
+    void aLanguageWithoutTextIsReadAsEmpty() {
         LanguageValue empty = new LanguageValue(null, null, null, null, false);
 
-        List<ImportedTranslation> rows = reread(entry("a.key", byDefault("Hello"), empty));
-
-        assertThat(rows).extracting(ImportedTranslation::language).containsExactly("en");
+        assertThat(reread(entry("a.key", byDefault("Hello"), empty)))
+            .containsExactly(new ImportedRow(2, "a.key", Map.of("en", "Hello", "pl", "")));
     }
 
     @Test
-    void cellsAreTrimmedAndNumbersReadAsText() throws IOException {
+    void cellsAreTrimmedNumbersReadAsTextAndEmptyRowsSkipped() throws IOException {
         try (XSSFWorkbook workbook = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-            Row row = workbook.createSheet().createRow(1);
+            Sheet sheet = workbook.createSheet();
+            header(sheet);
+            sheet.createRow(1).createCell(2).setCellValue(" ");
+            Row row = sheet.createRow(3);
             row.createCell(0).setCellValue("  a.key  ");
             row.createCell(2).setCellValue(12);
             workbook.write(out);
 
-            List<ImportedTranslation> rows =
-                    spreadsheet.read(new ByteArrayInputStream(out.toByteArray()), List.of("en"));
-
-            assertThat(rows).containsExactly(new ImportedTranslation("a.key", "en", "12", 2));
+            assertThat(spreadsheet.read(new ByteArrayInputStream(out.toByteArray()), LANGUAGES))
+                .containsExactly(new ImportedRow(4, "a.key", Map.of("en", "12", "pl", "")));
         }
     }
 
     @Test
-    void rowsWithoutAKeyAndGapsAreSkipped() throws IOException {
+    void aTextWithoutAKeyIsNotLost() throws IOException {
         try (XSSFWorkbook workbook = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             Sheet sheet = workbook.createSheet();
+            header(sheet);
             sheet.createRow(1).createCell(2).setCellValue("no key");
-            Row kept = sheet.createRow(3);
-            kept.createCell(0).setCellValue("a.key");
-            kept.createCell(2).setCellValue("Hello");
             workbook.write(out);
 
-            List<ImportedTranslation> rows =
-                    spreadsheet.read(new ByteArrayInputStream(out.toByteArray()), List.of("en"));
-
-            assertThat(rows).containsExactly(new ImportedTranslation("a.key", "en", "Hello", 4));
+            assertThat(spreadsheet.read(new ByteArrayInputStream(out.toByteArray()), LANGUAGES))
+                .containsExactly(new ImportedRow(2, "", Map.of("en", "no key", "pl", "")));
         }
+    }
+
+    @Test
+    void aSheetWithOtherColumnsIsRefused() {
+        byte[] englishOnly = spreadsheet.write(List.of("en"), List.of());
+
+        assertThatThrownBy(() -> spreadsheet.read(new ByteArrayInputStream(englishOnly), LANGUAGES))
+            .isInstanceOfSatisfying(DomainException.class, e -> {
+                assertThat(e.error()).isEqualTo(TranslationError.IMPORT_WRONG_COLUMNS);
+                assertThat(e.params()).containsEntry("expected", "key, module, en, pl");
+            });
     }
 
     @Test
@@ -124,7 +134,7 @@ class TranslationSpreadsheetTest {
 
     @Test
     void theLastRowAllowedIsRead() throws IOException {
-        assertThat(spreadsheet.read(new ByteArrayInputStream(workbook(20_000)), LANGUAGES)).isEmpty();
+        assertThat(spreadsheet.read(new ByteArrayInputStream(workbook(20_000)), LANGUAGES)).hasSize(1);
     }
 
     @Test

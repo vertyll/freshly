@@ -25,16 +25,13 @@ import org.springframework.http.ProblemDetail;
  * on purpose: parsing a URI to recover a key is the kind of string surgery that
  * breaks when the prefix changes.
  * <li>{@code title} — the status reason phrase. Machine-stable, not translated.
- * <li>{@code detail} — the translated prose, resolved against the reader's locale.
  * <li>{@code instance} — the request URI, so a log line and a report can be matched.
  * </ul>
  *
  * <p>
- * {@code detail} is filled rather than left to the client. The translation store is one
- * in-process call away and the request carries an {@code Accept-Language}, so withholding the
- * prose would make every client redo work the server has already done — on the error path,
- * which is when things are already going wrong. {@code code} is still present, so a client
- * that wants its own wording is not forced to use ours.
+ * There is no {@code detail}: the client translates {@code code} with the catalogue it already
+ * holds, {@code GET /api/translations/{language}}, and interpolates {@code params}. The server
+ * states what happened, and the reader's language is the client's concern.
  */
 public final class Problems {
 
@@ -47,7 +44,6 @@ public final class Problems {
     public static ProblemDetail of(
         HttpStatus status,
         String code,
-        @Nullable String detail,
         @Nullable String instance,
         Map<String, Object> properties
     ) {
@@ -57,9 +53,6 @@ public final class Problems {
         problem.setTitle(status.getReasonPhrase());
         problem.setProperty(CODE, code);
 
-        if (detail != null && !detail.isBlank()) {
-            problem.setDetail(detail);
-        }
         if (instance != null && !instance.isBlank()) {
             problem.setInstance(URI.create(instance));
         }

@@ -27,9 +27,7 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import com.vertyll.freshly.lang.error.DomainException;
 import com.vertyll.freshly.lang.error.ErrorKind;
-import com.vertyll.freshly.web.i18n.MessageResolver;
 
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -47,7 +45,6 @@ import lombok.extern.slf4j.Slf4j;
  */
 @RestControllerAdvice
 @Order(GlobalExceptionHandler.ADVICE_ORDER)
-@RequiredArgsConstructor
 @Slf4j
 public class GlobalExceptionHandler {
     static final int ADVICE_ORDER = Ordered.HIGHEST_PRECEDENCE + 10;
@@ -67,8 +64,6 @@ public class GlobalExceptionHandler {
     private static final String PARAMS = "params";
     private static final String URI_PREFIX = "uri=";
 
-    private final MessageResolver messages;
-
     @ExceptionHandler(DomainException.class)
     public ProblemDetail handleDomainException(DomainException exception, WebRequest request) {
         HttpStatus status = ErrorHttpStatusMapper.statusOf(exception.error().kind());
@@ -82,7 +77,6 @@ public class GlobalExceptionHandler {
         return problem(
             status,
             exception.error().key(),
-            exception.params(),
             request,
             exception.params().isEmpty() ? Map.of() : Map.of(PARAMS, exception.params())
         );
@@ -113,8 +107,8 @@ public class GlobalExceptionHandler {
      *
      * <p>
      * Each rejected field carries a key rather than Hibernate Validator's English default,
-     * so the whole API is consistent: {@code code} for a client to branch on, {@code message}
-     * for a person to read, both from the translation store.
+     * so the whole API is consistent: the client branches on {@code code} and translates it
+     * with the constraint's {@code params}.
      */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ProblemDetail handleValidation(MethodArgumentNotValidException exception, WebRequest request) {
@@ -131,7 +125,7 @@ public class GlobalExceptionHandler {
                 params = Map.of();
             }
 
-            fields.add(new FieldViolation(error.getField(), code, resolve(code, params), params));
+            fields.add(new FieldViolation(error.getField(), code, params));
         }
 
         log.debug("Validation rejected {} field(s)", fields.size());
@@ -147,7 +141,7 @@ public class GlobalExceptionHandler {
             String code = ConstraintCodes.codeOf(violation);
             Map<String, Object> params = ConstraintCodes.paramsOf(violation);
 
-            fields.add(new FieldViolation(lastNode(violation), code, resolve(code, params), params));
+            fields.add(new FieldViolation(lastNode(violation), code, params));
         }
 
         log.debug("Constraint violation on {} field(s)", fields.size());
@@ -159,10 +153,7 @@ public class GlobalExceptionHandler {
         log.debug("Unparseable request parameter '{}'", exception.getName());
 
         Map<String, Object> params = Map.of("parameter", exception.getName());
-        return validationProblem(
-            List.of(new FieldViolation(exception.getName(), TYPE_MISMATCH, resolve(TYPE_MISMATCH, params), params)),
-            request
-        );
+        return validationProblem(List.of(new FieldViolation(exception.getName(), TYPE_MISMATCH, params)), request);
     }
 
     /**
@@ -253,7 +244,7 @@ public class GlobalExceptionHandler {
         return problem(HttpStatus.INTERNAL_SERVER_ERROR, UNEXPECTED_ERROR, request, Map.of());
     }
 
-    private ProblemDetail validationProblem(List<FieldViolation> fields, WebRequest request) {
+    private static ProblemDetail validationProblem(List<FieldViolation> fields, WebRequest request) {
         return problem(
             HttpStatus.BAD_REQUEST,
             VALIDATION_FAILED,
@@ -262,42 +253,13 @@ public class GlobalExceptionHandler {
         );
     }
 
-    /**
-     * Resolves a constraint key, interpolating its own attributes by name.
-     *
-     * <p>
-     * By name because the attribute map is what the constraint itself reports, so a
-     * translation reads <code>"od {min} do {max} znaków"</code> and needs no agreement about
-     * ordering with anybody. Positionally, the two numbers of a {@code @Size} are told apart
-     * only by iteration order of a map, and getting them the wrong way round produces a
-     * sentence that is confidently wrong rather than obviously broken.
-     */
-    private String resolve(String code, Map<String, Object> params) {
-        return messages.resolve(code, params);
-    }
-
-    private ProblemDetail problem(HttpStatus status, String code, WebRequest request, Map<String, Object> properties) {
-        return problem(status, code, Map.of(), request, properties);
-    }
-
-    /**
-     * Builds the problem document, interpolating the error's own arguments into its text.
-     *
-     * <p>
-     * The arguments are separate from the extension properties because they play two
-     * different parts: they are what {@code detail} is rendered from, and they are also
-     * published under {@code params} for a client that would rather write its own sentence.
-     * Rendering without them is how a message reading "at most {limit} rows" reaches a
-     * reader with the braces still in it.
-     */
-    private ProblemDetail problem(
+    private static ProblemDetail problem(
         HttpStatus status,
         String code,
-        Map<String, Object> arguments,
         WebRequest request,
         Map<String, Object> properties
     ) {
-        return Problems.of(status, code, messages.resolve(code, arguments), instanceOf(request), properties);
+        return Problems.of(status, code, instanceOf(request), properties);
     }
 
     private static String instanceOf(WebRequest request) {

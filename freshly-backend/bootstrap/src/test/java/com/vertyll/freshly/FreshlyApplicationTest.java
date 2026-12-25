@@ -34,6 +34,21 @@ class FreshlyApplicationTest {
     }
 
     @Test
+    void servesTheTextsOfOneLanguageWithoutTokenAndNothingBesideThem() throws Exception {
+        mockMvc.perform(get("/api/translations/pl")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/translations/stale")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/translations/orphans")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void refusesWithACodeTheClientTranslates() throws Exception {
+        mockMvc.perform(get("/api/users"))
+            .andExpect(status().isUnauthorized())
+            .andExpect(jsonPath("$.code").value("error.security.unauthenticated"))
+            .andExpect(jsonPath("$.detail").doesNotExist());
+    }
+
+    @Test
     void servesTheLegalPagesWithoutToken() throws Exception {
         mockMvc.perform(get("/legal/terms.html")).andExpect(status().isOk());
         mockMvc.perform(get("/legal/privacy.html")).andExpect(status().isOk());

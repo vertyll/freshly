@@ -1,16 +1,17 @@
 package com.vertyll.freshly.i18n;
 
+import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
-import org.jspecify.annotations.Nullable;
-
 import com.ibm.icu.text.MessageFormat;
+import com.ibm.icu.text.MessagePattern;
+import com.ibm.icu.text.PluralRules;
 
 /**
- * Checks and renders ICU message patterns.
+ * Checks ICU message patterns. The client renders them.
  *
  * <p>
  * ICU rather than {@code java.text.MessageFormat} because of plurals. Polish needs
@@ -32,6 +33,7 @@ import com.ibm.icu.text.MessageFormat;
  * reporting what it refused.
  */
 public final class IcuMessages {
+    private static final List<String> PLURAL_FORMS = List.of("zero", "one", "two", "few", "many", "other");
 
     private IcuMessages() {
     }
@@ -46,7 +48,8 @@ public final class IcuMessages {
     public static Optional<String> validate(String languageTag, String pattern) {
         try {
             new MessageFormat(pattern, localeOf(languageTag));
-            return Optional.empty();
+            return requiredPluralForms(languageTag, pattern)
+                .map(forms -> "a plural in " + languageTag + " must have the forms " + forms);
         } catch (IllegalArgumentException malformed) {
             return Optional.of(reasonOf(malformed));
         }
@@ -65,33 +68,47 @@ public final class IcuMessages {
     }
 
     /**
-     * Renders with named arguments — {@code {count}}, {@code {username}}.
-     *
-     * <p>
-     * Named separately from {@link #formatPositional}: same arity, and neither
-     * parameter type is a subtype of the other, so a single overloaded name would resolve
-     * a {@code Map<String, String>} to the varargs form and render the whole map as
-     * argument zero. Silently, and only in the output.
-     *
-     * <p>
-     * Neither form catches ICU's {@code IllegalArgumentException}. Every stored pattern
-     * was validated on the way in, so one that fails here is corrupt data or an argument of
-     * the wrong type for its {@code plural} or {@code number} — both defects, and returning
-     * the raw pattern would put the curly braces on a client's screen instead of in a log.
+     * The forms a plural of the message must have, when it has others, such as {@code few} without {@code many} in
+     * Polish; empty when every plural is right. A plural of {@code other} alone is right too: its wording does not
+     * depend on the number.
      */
-    public static String formatNamed(String languageTag, String pattern, Map<String, Object> arguments) {
-        return new MessageFormat(pattern, localeOf(languageTag)).format(arguments);
+    private static Optional<String> requiredPluralForms(String languageTag, String message) {
+        MessagePattern pattern = new MessagePattern(message);
+        for (int index = 0; index < pattern.countParts(); index++) {
+            MessagePattern.Part part = pattern.getPart(index);
+            if (part.getType() == MessagePattern.Part.Type.ARG_START && part.getArgType().hasPluralStyle()) {
+                Set<String> used = formsOf(pattern, index);
+                List<String> required = formsIn(languageTag, part.getArgType());
+                if (!used.equals(Set.of(PluralRules.KEYWORD_OTHER)) && !used.equals(Set.copyOf(required))) {
+                    return Optional.of(String.join(", ", required));
+                }
+            }
+        }
+        return Optional.empty();
     }
 
-    /**
-     * Renders with positional arguments, which is what a Spring {@code MessageSource} caller passes.
-     *
-     * <p>
-     * An argument may be null: a caller can pass a variable that has no value, and ICU
-     * renders it as {@code "null"} rather than failing the whole message.
-     */
-    public static String formatPositional(String languageTag, String pattern, @Nullable Object... arguments) {
-        return new MessageFormat(pattern, localeOf(languageTag)).format(arguments);
+    private static List<String> formsIn(String languageTag, MessagePattern.ArgType plural) {
+        PluralRules.PluralType type = plural == MessagePattern.ArgType.SELECTORDINAL ? PluralRules.PluralType.ORDINAL
+                : PluralRules.PluralType.CARDINAL;
+        Set<String> forms = PluralRules.forLocale(Locale.forLanguageTag(languageTag), type).getKeywords();
+        return PLURAL_FORMS.stream().filter(forms::contains).toList();
+    }
+
+    // The forms written out in the plural that starts at the part, without exact numbers such as =0.
+    private static Set<String> formsOf(MessagePattern pattern, int start) {
+        Set<String> forms = new HashSet<>();
+        int limit = pattern.getLimitPartIndex(start);
+        int index = start + 1;
+        while (index < limit) {
+            MessagePattern.Part part = pattern.getPart(index);
+            if (part.getType() == MessagePattern.Part.Type.ARG_SELECTOR
+                    && pattern.getSubstring(part).charAt(0) != '=') {
+                forms.add(pattern.getSubstring(part));
+            }
+            boolean nested = part.getType() == MessagePattern.Part.Type.MSG_START;
+            index = (nested ? pattern.getLimitPartIndex(index) : index) + 1;
+        }
+        return forms;
     }
 
     private static Locale localeOf(String languageTag) {

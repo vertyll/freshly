@@ -130,14 +130,25 @@ class TranslationKeyTest {
         }
 
         @Test
-        @DisplayName("refuses an override that drops a placeholder the default uses")
-        void refusesPlaceholderDrift() {
+        @DisplayName("refuses an override with a placeholder the default does not use")
+        void refusesAnUnknownPlaceholder() {
             TranslationKey key = TranslationKey
                 .declare("validation.size", CONTEXT, Map.of("pl", "Od {min} do {max} znaków."), GRAMMAR);
 
-            assertThatThrownBy(() -> key.override("pl", "Za długie.", "mikolaj", GRAMMAR))
+            assertThatThrownBy(() -> key.override("pl", "Najwyżej {limit} znaków.", "mikolaj", GRAMMAR))
                 .extracting(e -> ((DomainException) e).error())
-                .isEqualTo(TranslationError.PLACEHOLDER_MISMATCH);
+                .isEqualTo(TranslationError.UNKNOWN_PLACEHOLDERS);
+        }
+
+        @Test
+        @DisplayName("accepts an override that leaves a placeholder out")
+        void acceptsAPlaceholderLeftOut() {
+            TranslationKey key = TranslationKey
+                .declare("validation.size", CONTEXT, Map.of("pl", "Od {min} do {max} znaków."), GRAMMAR);
+
+            key.override("pl", "Za długie.", "mikolaj", GRAMMAR);
+
+            assertThat(key.resolve("pl")).contains("Za długie.");
         }
 
         @Test

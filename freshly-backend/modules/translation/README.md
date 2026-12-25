@@ -33,4 +33,4 @@ controller is.
 
 ## Mechanisms
 
-- [Translation caches](docs/mechanisms/translation-caches.md) – How resolving a key and serving a bundle stay fast.
+- [Translation caches](docs/mechanisms/translation-caches.md) – How serving a bundle stays fast.

@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 
 import org.jspecify.annotations.Nullable;
 
@@ -39,18 +40,18 @@ public class TranslationRegistrationService implements TranslationRegistrationUs
             try {
                 toSave.add(register(context, key, texts, existingByKey.get(key)));
             } catch (DomainException e) {
-                refused.add(key);
-                logger.error("Refused translation key {} for {}: {}", key, context, e.error().key());
+                refused.add(key + ": " + e.error().key() + " " + new TreeMap<>(e.params()));
             }
         });
 
-        translations.saveAll(toSave);
-        if (refused.isEmpty()) {
-            logger.info("Registered {} translation keys for {}", toSave.size(), context);
-        } else {
-            logger.error("Registered {} translation keys for {}; refused {}", toSave.size(), context, refused);
+        if (!refused.isEmpty()) {
+            throw new IllegalStateException(
+                "Invalid translations of the " + context + " module: " + String.join("; ", refused)
+            );
         }
 
+        translations.saveAll(toSave);
+        logger.info("Registered {} translation keys for {}", toSave.size(), context);
         return toSave.size();
     }
 

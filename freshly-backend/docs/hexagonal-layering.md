@@ -198,14 +198,13 @@ Every refusal answers as an **RFC 9457 problem document** (`application/problem+
   "type":     "urn:freshly:error:error.useraccess.userNotFound",
   "title":    "Not Found",
   "status":   404,
-  "detail":   "No such user.",
   "instance": "/api/users/7d1c9a52-3a43-4c34-9a8f-2f5d7c6f1b10",
   "code":     "error.useraccess.userNotFound"
 }
 ```
 
 `type` is what a client branches on; `code` repeats the bare key so it need not parse the
-URI; `detail` is the translated prose. Validation failures add a `fields` member, and a
+URI, and the client translates it. Validation failures add a `fields` member, and a
 `DomainException` carrying interpolation arguments adds `params`.
 
 A page is `{ items, pagination: { total, page, pageSize, totalPages, hasMore } }` — the

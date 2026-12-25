@@ -22,9 +22,8 @@ a separate layer on top. There are no properties files.
 | `defaults`  | the owning module's `TranslationCatalogue`, in code                | **yes, always**         |
 | `overrides` | an administrator, through `PUT /api/translations/{key}/{language}` | **never**               |
 
-Resolution is `override → default → the key itself`, in a language the request's locale has
-already been narrowed to by `SupportedLocaleConfig` (English when nothing in `Accept-Language`
-matches). A missing text shows as its key on purpose: `error.user.notFound` on a screen says
+Resolution is `override → default`, and the client shows the key itself when there is neither. A missing text shows
+as its key on purpose: `error.user.notFound` on a screen says
 exactly what is missing and where to add it.
 
 Collapsing these into one map is the obvious simplification, and it destroys the feature.
@@ -47,7 +46,7 @@ wiser.
 ## The message format is ICU
 
 Patterns are [ICU MessageFormat](https://unicode-org.github.io/icu/userguide/format_parse/messages/),
-rendered by ICU4J, not by the JDK's `java.text.MessageFormat`.
+checked here by ICU4J and rendered by the client, not in the format of the JDK's `java.text.MessageFormat`.
 
 Plurals are the reason. Polish selects between `one`, `few` and `many` by a rule on the last
 digits — 1 stacja, 2 stacje, 5 stacji, 22 stacje — and the JDK's `ChoiceFormat` picks a branch
@@ -69,30 +68,33 @@ produce a sentence that is confidently wrong rather than obviously broken.
 as `dont`, silently, in exactly the languages that use apostrophes — which forces anything
 built on it to skip formatting altogether when no arguments are passed.
 
-`IcuMessages` in `platform/shared-i18n` is the one place ICU is named. It has three jobs:
-compile-check a pattern, report the placeholder names it uses, and render it.
+`IcuMessages` in `platform/shared-i18n` is the one place ICU is named. It has two jobs:
+compile-check a pattern and report the placeholder names it uses.
 
 ### Patterns are checked three times
 
-| When                                        | By what                                      | On failure                                        |
-|---------------------------------------------|----------------------------------------------|---------------------------------------------------|
-| Build                                       | `ErrorMessageCoverageTest`                   | the build fails                                   |
-| Start-up, as a module declares its defaults | `TranslationKey.declare` / `refreshDefaults` | that context's registration is logged and skipped |
-| Save, from the admin screen or an import    | `TranslationKey.override`                    | 400, or a rejected row in the import report       |
+| When                                        | By what                                      | On failure                      |
+|---------------------------------------------|----------------------------------------------|---------------------------------|
+| Build                                       | `ErrorMessageCoverageTest`                   | the build fails                 |
+| Start-up, as a module declares its defaults | `TranslationKey.declare` / `refreshDefaults` | the application does not start  |
+| Save, from the admin screen or an import    | `TranslationKey.override`                    | 400; an import is refused whole |
 
 An unbalanced brace does not fail quietly — it throws when the message is rendered, which is
 usually on an error path, in a request nobody was looking at.
+
+The check covers the plural forms too. A plural must have every form its language has, `one`, `few`, `many` and `other`
+in Polish, `one` and `other` in English, and no other, so a missing `many` or a misspelled `fwe` is refused; `other`
+alone is enough where the wording does not depend on the number.
 
 The build test also checks that a key uses **the same placeholders in every language**. The
 call site passes one set of arguments; a Polish string naming `{limit}` where the English one
 names `{max}` renders the placeholder literally, and only for Polish readers.
 
-### An override may not change the placeholders
+### An override may not invent a placeholder
 
-`TranslationKey.override` refuses text whose placeholders differ from the default it replaces.
-Drop one and the caller's value never reaches the reader; invent one, and it renders as a
-literal `{limit}`. Both look like the translation saved cleanly. Reordering is fine — that is
-the point of naming them.
+`TranslationKey.override` refuses text with a placeholder the default it replaces does not use: nobody
+fills it in, and it renders as a literal `{limit}`, although the translation looks saved cleanly. Leaving one out is
+fine, as "Too short" says enough without `{min}`, and so is reordering — that is the point of naming them.
 
 The rule lives in the aggregate rather than in a service, so the admin endpoint and the
 spreadsheet import cannot disagree about it. The grammar itself arrives as a method argument
@@ -117,29 +119,21 @@ Marked, not deleted: the defaults are gone but somebody's override may not be, a
 it would throw away work to save a row. Retiring a key is a deliberate act — that is what
 the migration is for.
 
-The sweep is skipped when any catalog failed to register, because marking then would call
-every key of the failed module an orphan and put it in front of an administrator as text
-nobody ships any more.
-
-One key being refused does not cost its module the other forty: registration collects
-refusals per key, logs each, and saves the rest. The usual cause of a refusal is a key that
-moved between modules, which is a [migration](translation-migrations.md).
+The sweep runs only once every catalog has registered: a refused one stops the start before it, so no key of a broken
+module is ever taken for an orphan.
 
 ## Shape
 
 ```text
 platform/shared-i18n/
-└── IcuMessages             validate, placeholders, render — the only place ICU is named
+└── IcuMessages             validate, placeholders — the only place ICU is named
 
 platform/shared-lang/i18n/
 ├── TranslationCatalogue            SPI — a module declares its defaults
 ├── TranslationMigration            SPI — a module declares a one-off change
-├── TranslationMigrationOperations  rename, retire, reassign
-└── TranslationResolver             SPI — the platform asks for one key
+└── TranslationMigrationOperations  rename, retire, reassign
 
 platform/shared-web/i18n/
-├── MessageResolver         what application code uses
-├── TranslationMessageSource  answers anything that asks Spring for a MessageSource
 └── PlatformTranslationCatalogue  the platform's own keys
 
 modules/translation/
@@ -149,10 +143,8 @@ modules/translation/
                                  ICU grammar adapter, POI spreadsheet
 ```
 
-The platform does not depend on the module. It declares `TranslationResolver`;
-`StoredTranslationResolver` in `translation-infrastructure` supplies the bean. The same
-inversion as `PermissionEvaluator` and `CacheSpec`, and `platformDoesNotDependOnAnyModule`
-enforces it.
+The platform does not depend on the module, and `platformDoesNotDependOnAnyModule` enforces it: it declares its own
+keys through the same SPI as every module, and never asks for a text.
 
 Each context declares its own keys in its own `*TranslationCatalogue`, exactly as it
 declares its own permissions. Adding a key touches one module.
@@ -170,13 +162,11 @@ something; without it, this feature is a tax on every request. The tag is a hash
 resolved content, not a timestamp — so it changes when the text does and not when a redeployment
 rewrites identical defaults.
 
-**The bundle sits under `/bundles/`, not at `/api/translations/{language}`.** The endpoint is
-public, so whatever path it has is what the filter chain permits — and a single-segment
-variable matches any single segment, including `stale`. At the shorter path,
-`GET /api/translations/stale` would reach the filter chain unauthenticated; method security would
-still refuse it, but that leaves one layer where the design intends two.
-`PublicEndpointRegistry` cannot catch this, because a pattern is correct in isolation and
-wrong beside its siblings. A public path with a variable segment is worth a second look.
+**The bundle's address accepts two letters and nothing else.** The endpoint is public, so whatever path it has is what
+the filter chain permits — and a plain single-segment variable matches any single segment, including `stale` and
+`orphans`, which would then reach method security unauthenticated: one layer where the design intends two.
+`PublicEndpointRegistry` cannot catch this, because a pattern is correct in isolation and wrong beside its siblings.
+`{language:[a-z][a-z]}` matches a language code and no sibling, and `FreshlyApplicationTest` pins it.
 
 Keys cannot be created through the API at all; see
 [the module](../../modules/translation/README.md#keys-cannot-be-created-through-the-api).
@@ -197,20 +187,17 @@ registration touches `defaults` alone.
 and `ErrorMessageCoverageTest` fails the build first. Unchecked, two modules would overwrite
 each other's text on alternate boots — a fault that presents as a caching bug.
 
-**Registration is not transactional.** One malformed key would otherwise roll back the whole
-registration and the application would boot with no translations at all. Per-context failure
-is logged and the rest proceeds.
+**A refused default stops the start.** Registration collects every refusal of a module and fails with all of them, by
+key and reason, before it stores any text of that module. An application that started without some of its texts would
+show their keys to readers, with only a line in the log to say why. The usual cause, besides a broken pattern, is a key
+that moved between modules, which is a [migration](translation-migrations.md).
 
-**Two caches, single-instance-correct.** Keys and whole bundles are cached in memory and evicted wholesale on any
-edit; why two, and why that is safe only on one instance, is in
+**One cache, single-instance-correct.** Bundles are cached in memory and evicted wholesale on any edit; why that is
+safe only on one instance is in
 [the module](../../modules/translation/docs/mechanisms/translation-caches.md).
 
-**`detail` stays in problem documents.** Omitting it and making the client resolve `code`
-itself would be defensible if the text lived behind another network call. It does not: the
-store is one in-process call away and the request carries an `Accept-Language`, so
-withholding the prose would make every client redo work the server has already done — on the
-error path, which is exactly when things are already going wrong. `code` is still present, so a client that wants
-its own wording ignores `detail`.
+**The client renders errors, not the server.** A problem document carries `code` and `params`, and the client, which
+holds the catalog already, translates them: [Error responses](error-responses.md).
 
 **Not multi-tenant.** One set of overrides for the installation. Adding a discriminator "in
 case" would put a field in the key of every lookup on the hot path for a requirement that

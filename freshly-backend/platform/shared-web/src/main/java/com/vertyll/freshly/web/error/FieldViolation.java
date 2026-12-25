@@ -7,8 +7,8 @@ import java.util.Map;
  *
  * <p>
  * Each violation names a key the same way a {@code DomainException} does, so the whole
- * API is consistent: a client reads {@code code}, a human reads {@code message}, and both
- * come from the same place.
+ * API is consistent: a client looks {@code code} up in the catalogue it holds and shows the
+ * reader the text it finds there.
  *
  * <p>
  * Answering with Hibernate Validator's own default — {@code "size must be between 3 and
@@ -17,10 +17,9 @@ import java.util.Map;
  * without matching prose.
  *
  * @param params the constraint's own arguments — {@code min}, {@code max}, {@code pattern}.
- *     Present so a client can render its own sentence, and so a translation can
- *     interpolate them rather than hard-coding the numbers into the text.
+ *     A translation interpolates them rather than hard-coding the numbers into the text.
  */
-public record FieldViolation(String field, String code, String message, Map<String, Object> params) {
+public record FieldViolation(String field, String code, Map<String, Object> params) {
 
     public FieldViolation {
         params = Map.copyOf(params);

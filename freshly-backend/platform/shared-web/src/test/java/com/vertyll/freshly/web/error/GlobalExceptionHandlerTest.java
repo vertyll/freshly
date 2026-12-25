@@ -3,9 +3,7 @@ package com.vertyll.freshly.web.error;
 import java.lang.reflect.Method;
 import java.net.URI;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 
 import jakarta.validation.ConstraintViolationException;
@@ -17,11 +15,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.core.MethodParameter;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.dao.OptimisticLockingFailureException;
@@ -44,7 +39,6 @@ import org.springframework.web.server.ResponseStatusException;
 import com.vertyll.freshly.lang.error.DomainError;
 import com.vertyll.freshly.lang.error.DomainException;
 import com.vertyll.freshly.lang.error.ErrorKind;
-import com.vertyll.freshly.web.i18n.MessageResolver;
 
 import static java.util.Objects.requireNonNull;
 
@@ -53,24 +47,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 class GlobalExceptionHandlerTest {
     private static final String KEY = "error.test.refused";
 
-    private static final Map<String, String> TEXTS = Map.of(
-        KEY,
-        "Refused {id}",
-        "validation.size",
-        "From {min} to {max}",
-        "validation.required",
-        "Required",
-        "validation.typeMismatch",
-        "Bad {parameter}",
-        "error.common.unexpectedError",
-        "Something went wrong"
-    );
-
     private static ValidatorFactory factory;
     private static Validator validator;
 
-    private final GlobalExceptionHandler handler =
-            new GlobalExceptionHandler(new MessageResolver((key, _) -> Optional.ofNullable(TEXTS.get(key))));
+    private final GlobalExceptionHandler handler = new GlobalExceptionHandler();
 
     private final WebRequest request = new ServletWebRequest(new MockHttpServletRequest("POST", "/things/1"));
 
@@ -85,16 +65,6 @@ class GlobalExceptionHandlerTest {
         factory.close();
     }
 
-    @BeforeEach
-    void anEnglishReader() {
-        LocaleContextHolder.setLocale(Locale.ENGLISH);
-    }
-
-    @AfterEach
-    void noReader() {
-        LocaleContextHolder.resetLocaleContext();
-    }
-
     @Test
     void aRefusalIsAnsweredWithTheStatusOfItsKindAndItsArguments() {
         ProblemDetail problem =
@@ -102,7 +72,7 @@ class GlobalExceptionHandlerTest {
 
         assertThat(problem.getStatus()).isEqualTo(404);
         assertThat(problem.getType()).isEqualTo(URI.create("urn:freshly:error:" + KEY));
-        assertThat(problem.getDetail()).isEqualTo("Refused x");
+        assertThat(problem.getDetail()).isNull();
         assertThat(problem.getInstance()).isEqualTo(URI.create("/things/1"));
         assertThat(problem.getProperties()).containsEntry("code", KEY).containsEntry("params", Map.of("id", "x"));
     }
@@ -123,7 +93,7 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
-    void aRejectedBodyNamesEachFieldWithItsTranslatedConstraint() throws NoSuchMethodException {
+    void aRejectedBodyNamesEachFieldWithItsConstraint() throws NoSuchMethodException {
         Form form = new Form("ab", "");
         BeanPropertyBindingResult result = new BeanPropertyBindingResult(form, "form");
         new SpringValidatorAdapter(validator).validate(form, result);
@@ -135,8 +105,8 @@ class GlobalExceptionHandlerTest {
         assertThat(problem.getStatus()).isEqualTo(400);
         assertThat(problem.getProperties()).containsEntry("code", "error.common.validationFailed");
         assertThat(fieldsOf(problem)).containsExactlyInAnyOrder(
-            new FieldViolation("email", "validation.required", "Required", Map.of()),
-            new FieldViolation("name", "validation.size", "From 3 to 5", Map.of("min", 3, "max", 5))
+            new FieldViolation("email", "validation.required", Map.of()),
+            new FieldViolation("name", "validation.size", Map.of("min", 3, "max", 5))
         );
     }
 
@@ -147,8 +117,7 @@ class GlobalExceptionHandlerTest {
 
         ProblemDetail problem = handler.handleConstraintViolation(exception, request);
 
-        assertThat(fieldsOf(problem))
-            .containsExactly(new FieldViolation("email", "validation.required", "Required", Map.of()));
+        assertThat(fieldsOf(problem)).containsExactly(new FieldViolation("email", "validation.required", Map.of()));
     }
 
     @Test
@@ -171,7 +140,8 @@ class GlobalExceptionHandlerTest {
 
         ProblemDetail problem = handler.handleTypeMismatch(exception, request);
 
-        assertThat(fieldsOf(problem)).extracting(FieldViolation::message).containsExactly("Bad page");
+        assertThat(fieldsOf(problem))
+            .containsExactly(new FieldViolation("page", "validation.typeMismatch", Map.of("parameter", "page")));
     }
 
     @Test
@@ -182,7 +152,7 @@ class GlobalExceptionHandlerTest {
         ProblemDetail problem = handler.handleUnreadableBody(exception, request);
 
         assertThat(problem.getStatus()).isEqualTo(400);
-        assertThat(problem.getDetail()).doesNotContain("<script>");
+        assertThat(problem.toString()).doesNotContain("<script>");
     }
 
     @Test
@@ -190,7 +160,7 @@ class GlobalExceptionHandlerTest {
         assertThat(
             handler.handleConcurrentModification(new OptimisticLockingFailureException("x"), request).getStatus()
         ).isEqualTo(409);
-        assertThat(handler.handleDuplicate(new DuplicateKeyException("index uk_email"), request).getDetail())
+        assertThat(handler.handleDuplicate(new DuplicateKeyException("index uk_email"), request).toString())
             .doesNotContain("uk_email");
     }
 
@@ -214,7 +184,7 @@ class GlobalExceptionHandlerTest {
         ProblemDetail problem = handler.handleUnexpected(new IllegalStateException("the password is 123"), request);
 
         assertThat(problem.getStatus()).isEqualTo(500);
-        assertThat(problem.getDetail()).isEqualTo("Something went wrong");
+        assertThat(problem.toString()).contains("error.common.unexpectedError").doesNotContain("the password is 123");
     }
 
     private static List<FieldViolation> fieldsOf(ProblemDetail problem) {

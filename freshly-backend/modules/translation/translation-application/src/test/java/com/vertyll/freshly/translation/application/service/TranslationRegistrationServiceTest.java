@@ -22,6 +22,7 @@ import com.vertyll.freshly.translation.domain.model.TranslationKey;
 import com.vertyll.freshly.translation.domain.repository.TranslationRepository;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class TranslationRegistrationServiceTest {
 
@@ -90,9 +91,11 @@ class TranslationRegistrationServiceTest {
     void refusesForeignClaim() {
         service.registerDefaults(CONTEXT, Map.of(KEY, Map.of("en", "Expired.")));
 
-        int registered = service.registerDefaults("useraccess", Map.of(KEY, Map.of("en", "Other")));
-
-        assertThat(registered).isZero();
+        Map<String, Map<String, String>> claimed = Map.of(KEY, Map.of("en", "Other"));
+        assertThatThrownBy(() -> service.registerDefaults("useraccess", claimed))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("useraccess")
+            .hasMessageContaining(KEY);
         assertThat(translations.require(KEY).context()).isEqualTo(CONTEXT);
         assertThat(translations.require(KEY).resolve("en")).contains("Expired.");
     }
@@ -112,21 +115,21 @@ class TranslationRegistrationServiceTest {
     }
 
     @Test
-    @DisplayName("one refused key does not cost the module its others")
-    void oneRefusedKeyDoesNotStopTheRest() {
-        TranslationKey owned =
-                TranslationKey.declare("error.auth.ownedElsewhere", "useraccess", Map.of("en", "Theirs"), GRAMMAR);
-        translations.save(owned);
-
+    @DisplayName("an invalid default stores nothing and names every module, key, language and reason")
+    void refusesInvalidDefaults() {
         Map<String, Map<String, String>> defaults = new LinkedHashMap<>();
-        defaults.put("error.auth.ownedElsewhere", Map.of("en", "Ours"));
         defaults.put("error.auth.fine", Map.of("en", "Fine"));
+        defaults.put("error.auth.unbalanced", Map.of("en", "Hello {name"));
+        defaults.put("error.auth.halfInflected", Map.of("pl", "{count, plural, one {#} other {#}}"));
 
-        int registered = service.registerDefaults(CONTEXT, defaults);
+        assertThatThrownBy(() -> service.registerDefaults(CONTEXT, defaults)).isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("the auth module")
+            .hasMessageContaining("error.auth.unbalanced")
+            .hasMessageContaining("language=en")
+            .hasMessageContaining("error.auth.halfInflected")
+            .hasMessageContaining("language=pl");
 
-        assertThat(registered).isEqualTo(1);
-        assertThat(translations.require("error.auth.fine")).isNotNull();
-        assertThat(translations.require("error.auth.ownedElsewhere").context()).isEqualTo("useraccess");
+        assertThat(translations.stored).isEmpty();
     }
 
     @Test

@@ -13,18 +13,23 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.vertyll.freshly.i18n.IcuMessages;
+import com.vertyll.freshly.lang.error.DomainException;
 import com.vertyll.freshly.lang.logging.RecordingUseCaseLogger;
 import com.vertyll.freshly.lang.page.PageRequest;
 import com.vertyll.freshly.lang.page.PageResult;
 import com.vertyll.freshly.translation.application.command.ImportTranslationsCommand;
-import com.vertyll.freshly.translation.application.command.ImportedTranslation;
-import com.vertyll.freshly.translation.application.dto.ImportReport;
+import com.vertyll.freshly.translation.application.command.ImportedRow;
+import com.vertyll.freshly.translation.application.dto.ImportResult;
+import com.vertyll.freshly.translation.application.dto.RejectedTranslation;
 import com.vertyll.freshly.translation.application.service.command.TranslationImportService;
+import com.vertyll.freshly.translation.domain.error.TranslationError;
 import com.vertyll.freshly.translation.domain.model.MessageGrammar;
 import com.vertyll.freshly.translation.domain.model.TranslationKey;
 import com.vertyll.freshly.translation.domain.repository.TranslationRepository;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowableOfType;
+import static org.assertj.core.api.Assertions.tuple;
 
 class TranslationImportServiceTest {
 
@@ -42,6 +47,9 @@ class TranslationImportServiceTest {
 
     private static final String KEY = "error.auth.tokenExpired";
     private static final String SIZE_KEY = "validation.size";
+    private static final String EXPIRED_EN = "This link has expired.";
+    private static final String EXPIRED_PL = "Link wygasł.";
+    private static final String SIZE_EN = "From {min} to {max} characters.";
     private static final String EDITOR = "mikolaj";
 
     private InMemoryTranslations translations;
@@ -50,108 +58,79 @@ class TranslationImportServiceTest {
     @BeforeEach
     void setUp() {
         translations = new InMemoryTranslations();
-        translations.save(
-            TranslationKey.declare(KEY, "auth", Map.of("en", "This link has expired.", "pl", "Link wygasł."), GRAMMAR)
-        );
-        translations
-            .save(TranslationKey.declare(SIZE_KEY, "web", Map.of("en", "From {min} to {max} characters."), GRAMMAR));
+        translations.save(TranslationKey.declare(KEY, "auth", Map.of("en", EXPIRED_EN, "pl", EXPIRED_PL), GRAMMAR));
+        translations.save(TranslationKey.declare(SIZE_KEY, "web", Map.of("en", SIZE_EN), GRAMMAR));
         service = new TranslationImportService(translations, GRAMMAR, new RecordingUseCaseLogger());
     }
 
     @Test
     @DisplayName("a changed cell becomes an override")
     void appliesAnEdit() {
-        ImportReport report = importing(new ImportedTranslation(KEY, "pl", "Odnośnik stracił ważność.", 2));
+        ImportResult result = importing(row(2, KEY, EXPIRED_EN, "Odnośnik stracił ważność."));
 
-        assertThat(report.applied()).isEqualTo(1);
+        assertThat(result).isEqualTo(new ImportResult(1, 0));
         assertThat(translations.require(KEY).resolve("pl")).contains("Odnośnik stracił ważność.");
+        assertThat(translations.require(KEY).overrides()).containsOnlyKeys("pl");
     }
 
     @Test
-    @DisplayName("a cell left at the default is not stored as an override")
+    @DisplayName("a file imported as it was exported changes nothing, a text without a translation included")
     void roundTripChangesNothing() {
-        ImportReport report = importing(
-            new ImportedTranslation(KEY, "en", "This link has expired.", 2),
-            new ImportedTranslation(KEY, "pl", "Link wygasł.", 2)
-        );
+        ImportResult result = importing(row(2, KEY, EXPIRED_EN, EXPIRED_PL), row(3, SIZE_KEY, SIZE_EN, ""));
 
-        assertThat(report.applied()).isZero();
-        assertThat(report.unchanged()).isEqualTo(2);
+        assertThat(result).isEqualTo(new ImportResult(0, 2));
         assertThat(translations.require(KEY).overrides()).isEmpty();
     }
 
     @Test
     @DisplayName("restoring a cell to the default clears the override")
     void restoringClearsTheOverride() {
-        TranslationKey key = translations.require(KEY);
-        key.override("pl", "Coś innego.", EDITOR, GRAMMAR);
+        translations.require(KEY).override("pl", "Coś innego.", EDITOR, GRAMMAR);
 
-        ImportReport report = importing(new ImportedTranslation(KEY, "pl", "Link wygasł.", 2));
-
-        assertThat(report.cleared()).isEqualTo(1);
+        assertThat(importing(row(2, KEY, EXPIRED_EN, EXPIRED_PL))).isEqualTo(new ImportResult(1, 0));
         assertThat(translations.require(KEY).overrides()).isEmpty();
     }
 
     @Test
-    @DisplayName("a key no module declares is skipped and reported")
-    void skipsUnknownKeys() {
-        ImportReport report = importing(new ImportedTranslation("error.auth.invented", "pl", "Cokolwiek.", 9));
-
-        assertThat(report.unknownKeys()).contains("error.auth.invented");
-        assertThat(report.applied()).isZero();
-    }
-
-    @Test
-    @DisplayName("an unsupported language column is skipped and reported")
-    void skipsUnknownLanguages() {
-        ImportReport report = importing(new ImportedTranslation(KEY, "de", "Abgelaufen.", 2));
-
-        assertThat(report.unknownLanguages()).contains("de");
-        assertThat(report.applied()).isZero();
-    }
-
-    @Test
-    @DisplayName("a pattern that will not compile is rejected, naming its row")
-    void rejectsMalformedPattern() {
-        ImportReport report = importing(new ImportedTranslation(KEY, "pl", "Zostało {count, plural, one{dzień}", 14));
-
-        assertThat(report.rejected()).hasSize(1);
-        assertThat(report.rejected().get(0).rowNumber()).isEqualTo(14);
-        assertThat(report.rejected().get(0).code()).isEqualTo("error.translation.invalidPattern");
-    }
-
-    @Test
-    @DisplayName("an edit that drops a placeholder is rejected")
-    void rejectsPlaceholderDrift() {
-        ImportReport report = importing(new ImportedTranslation(SIZE_KEY, "en", "Too long.", 3));
-
-        assertThat(report.rejected()).hasSize(1);
-        assertThat(report.rejected().get(0).code()).isEqualTo("error.translation.placeholderMismatch");
+    @DisplayName("one error keeps the whole file out, and every error is listed with its row, key and language")
+    void listsEverythingThatIsWrong() {
+        assertThat(
+            rejectionsOf(
+                row(2, KEY, "", "Zostało {count, plural, one{dzień}"),
+                row(3, SIZE_KEY, "At most {limit}.", "Od {min} do {max} znaków."),
+                row(4, "error.auth.invented", "Anything.", "Cokolwiek."),
+                row(5, KEY, EXPIRED_EN, "Odnośnik stracił ważność.")
+            )
+        ).extracting(
+            RejectedTranslation::row,
+            RejectedTranslation::key,
+            RejectedTranslation::language,
+            RejectedTranslation::code
+        )
+            .containsExactly(
+                tuple(2, KEY, "en", "error.translation.blankOverride"),
+                tuple(2, KEY, "pl", "error.translation.invalidPattern"),
+                tuple(3, SIZE_KEY, "en", "error.translation.unknownPlaceholders"),
+                tuple(4, "error.auth.invented", null, "error.translation.keyNotFound"),
+                tuple(5, KEY, null, "error.translation.importDuplicateKey")
+            );
+        assertThat(translations.require(KEY).overrides()).isEmpty();
         assertThat(translations.require(SIZE_KEY).overrides()).isEmpty();
     }
 
-    @Test
-    @DisplayName("one bad row does not stop the others")
-    void oneBadRowDoesNotStopTheRest() {
-        ImportReport report = importing(
-            new ImportedTranslation(SIZE_KEY, "en", "Too long.", 3),
-            new ImportedTranslation(KEY, "pl", "Odnośnik stracił ważność.", 4)
-        );
-
-        assertThat(report.rejected()).hasSize(1);
-        assertThat(report.applied()).isEqualTo(1);
+    private static ImportedRow row(int number, String key, String english, String polish) {
+        return new ImportedRow(number, key, Map.of("en", english, "pl", polish));
     }
 
-    @Test
-    @DisplayName("what is still untranslated is reported across the whole catalogue")
-    void reportsWhatIsStillMissing() {
-        ImportReport report = importing(new ImportedTranslation(KEY, "pl", "Odnośnik stracił ważność.", 2));
-
-        assertThat(report.missing()).contains(new ImportReport.MissingTranslation(SIZE_KEY, "pl"));
-    }
-
-    private ImportReport importing(ImportedTranslation... rows) {
+    private ImportResult importing(ImportedRow... rows) {
         return service.importOverrides(new ImportTranslationsCommand(List.of(rows), EDITOR));
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<RejectedTranslation> rejectionsOf(ImportedRow... rows) {
+        DomainException refused = catchThrowableOfType(DomainException.class, () -> importing(rows));
+        assertThat(refused.error()).isEqualTo(TranslationError.IMPORT_REJECTED);
+        return (List<RejectedTranslation>) refused.params().get("rejections");
     }
 
     private static final class InMemoryTranslations implements TranslationRepository {

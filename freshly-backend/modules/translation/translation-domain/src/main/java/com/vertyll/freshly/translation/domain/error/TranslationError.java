@@ -10,9 +10,12 @@ public enum TranslationError implements DomainError {
     BLANK_OVERRIDE("error.translation.blankOverride", ErrorKind.INVALID),
     UNSUPPORTED_LANGUAGE("error.translation.unsupportedLanguage", ErrorKind.INVALID),
     INVALID_PATTERN("error.translation.invalidPattern", ErrorKind.INVALID),
-    PLACEHOLDER_MISMATCH("error.translation.placeholderMismatch", ErrorKind.INVALID),
+    UNKNOWN_PLACEHOLDERS("error.translation.unknownPlaceholders", ErrorKind.INVALID),
     IMPORT_UNREADABLE("error.translation.importUnreadable", ErrorKind.INVALID),
     IMPORT_TOO_LARGE("error.translation.importTooLarge", ErrorKind.INVALID),
+    IMPORT_WRONG_COLUMNS("error.translation.importWrongColumns", ErrorKind.INVALID),
+    IMPORT_DUPLICATE_KEY("error.translation.importDuplicateKey", ErrorKind.INVALID),
+    IMPORT_REJECTED("error.translation.importRejected", ErrorKind.INVALID),
     UNATTRIBUTABLE_AUTHOR("error.translation.unattributableAuthor", ErrorKind.INVALID),
 
     KEY_OWNED_BY_ANOTHER_CONTEXT("error.translation.keyOwnedByAnotherContext", ErrorKind.MISCONFIGURED),

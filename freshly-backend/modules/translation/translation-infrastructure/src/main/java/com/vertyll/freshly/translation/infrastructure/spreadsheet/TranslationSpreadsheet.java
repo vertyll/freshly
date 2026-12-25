@@ -5,8 +5,11 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import org.apache.poi.openxml4j.exceptions.NotOfficeXmlFileException;
 import org.apache.poi.ss.usermodel.Cell;
@@ -22,10 +25,11 @@ import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.ss.usermodel.WorkbookFactory;
 import org.apache.poi.util.RecordFormatException;
 import org.apache.poi.xssf.streaming.SXSSFWorkbook;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 import com.vertyll.freshly.lang.error.DomainException;
-import com.vertyll.freshly.translation.application.command.ImportedTranslation;
+import com.vertyll.freshly.translation.application.command.ImportedRow;
 import com.vertyll.freshly.translation.application.dto.TranslationEntry;
 import com.vertyll.freshly.translation.domain.error.TranslationError;
 
@@ -47,7 +51,7 @@ public class TranslationSpreadsheet {
 
     private static final int MAX_ROWS = 20_000;
 
-    public byte[] write(List<String> headers, List<String> languages, List<TranslationEntry> rows) {
+    public byte[] write(List<String> languages, List<TranslationEntry> rows) {
         try (SXSSFWorkbook workbook = new SXSSFWorkbook(ROW_WINDOW);
                 ByteArrayOutputStream out = new ByteArrayOutputStream()) {
 
@@ -55,7 +59,7 @@ public class TranslationSpreadsheet {
             CellStyle headerStyle = headerStyle(workbook);
             CellStyle overrideStyle = overrideStyle(workbook);
 
-            writeHeader(sheet, headers, headerStyle);
+            writeHeader(sheet, headers(languages), headerStyle);
             writeRows(sheet, languages, rows, overrideStyle);
 
             sheet.setColumnWidth(KEY_COLUMN, KEY_COLUMN_WIDTH);
@@ -71,7 +75,7 @@ public class TranslationSpreadsheet {
         }
     }
 
-    public List<ImportedTranslation> read(InputStream input, List<String> languages) {
+    public List<ImportedRow> read(InputStream input, List<String> languages) {
         try (Workbook workbook = WorkbookFactory.create(input)) {
             if (workbook.getNumberOfSheets() == 0) {
                 throw new DomainException(TranslationError.IMPORT_UNREADABLE, Map.of());
@@ -127,37 +131,48 @@ public class TranslationSpreadsheet {
         }
     }
 
-    private static List<ImportedTranslation> readRows(Sheet sheet, List<String> languages) {
+    private static List<ImportedRow> readRows(Sheet sheet, List<String> languages) {
         DataFormatter formatter = new DataFormatter();
-        List<ImportedTranslation> rows = new ArrayList<>();
+        requireHeaders(formatter, sheet.getRow(0), headers(languages));
+        List<ImportedRow> rows = new ArrayList<>();
 
         for (int rowIndex = 1; rowIndex <= sheet.getLastRowNum(); rowIndex++) {
             Row row = sheet.getRow(rowIndex);
             if (row != null) {
-                rows.addAll(translationsOf(formatter, row, rowIndex + 1, languages));
+                ImportedRow imported = rowOf(formatter, row, rowIndex + 1, languages);
+                if (!imported.key().isEmpty() || !imported.texts().values().stream().allMatch(String::isEmpty)) {
+                    rows.add(imported);
+                }
             }
         }
         return rows;
     }
 
-    private static List<ImportedTranslation> translationsOf(
-        DataFormatter formatter,
-        Row row,
-        int rowNumber,
-        List<String> languages
-    ) {
-        String key = stringAt(formatter, row, KEY_COLUMN);
-        if (key.isEmpty()) {
-            return List.of();
-        }
-        List<ImportedTranslation> translations = new ArrayList<>();
-        for (int column = 0; column < languages.size(); column++) {
-            String text = stringAt(formatter, row, FIRST_LANGUAGE_COLUMN + column);
-            if (!text.isEmpty()) {
-                translations.add(new ImportedTranslation(key, languages.get(column), text, rowNumber));
+    // Fixed names, whatever the language of the reader: an import finds the columns by them.
+    private static List<String> headers(List<String> languages) {
+        return Stream.concat(Stream.of("key", "module"), languages.stream()).toList();
+    }
+
+    private static void requireHeaders(DataFormatter formatter, @Nullable Row row, List<String> expected) {
+        if (row != null) {
+            List<String> actual =
+                    IntStream.range(0, expected.size()).mapToObj(column -> stringAt(formatter, row, column)).toList();
+            if (expected.equals(actual)) {
+                return;
             }
         }
-        return translations;
+        throw new DomainException(
+            TranslationError.IMPORT_WRONG_COLUMNS,
+            Map.of("expected", String.join(", ", expected))
+        );
+    }
+
+    private static ImportedRow rowOf(DataFormatter formatter, Row row, int rowNumber, List<String> languages) {
+        Map<String, String> texts = new HashMap<>();
+        for (int column = 0; column < languages.size(); column++) {
+            texts.put(languages.get(column), stringAt(formatter, row, FIRST_LANGUAGE_COLUMN + column));
+        }
+        return new ImportedRow(rowNumber, stringAt(formatter, row, KEY_COLUMN), texts);
     }
 
     private static String stringAt(DataFormatter formatter, Row row, int column) {

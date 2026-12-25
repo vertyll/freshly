@@ -16,7 +16,6 @@ import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.stereotype.Component;
 
 import com.vertyll.freshly.web.error.Problems;
-import com.vertyll.freshly.web.i18n.MessageResolver;
 
 import lombok.RequiredArgsConstructor;
 import tools.jackson.databind.json.JsonMapper;
@@ -43,7 +42,6 @@ public class ProblemAuthenticationEntryPoint implements AuthenticationEntryPoint
     private static final String UNAUTHENTICATED = "error.security.unauthenticated";
     private static final String ACCESS_DENIED = "error.security.accessDenied";
 
-    private final MessageResolver messages;
     private final JsonMapper jsonMapper;
 
     @Override
@@ -70,7 +68,7 @@ public class ProblemAuthenticationEntryPoint implements AuthenticationEntryPoint
         HttpStatus status,
         String code
     ) throws IOException {
-        ProblemDetail problem = Problems.of(status, code, messages.resolve(code), request.getRequestURI(), Map.of());
+        ProblemDetail problem = Problems.of(status, code, request.getRequestURI(), Map.of());
 
         response.setStatus(status.value());
         response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);

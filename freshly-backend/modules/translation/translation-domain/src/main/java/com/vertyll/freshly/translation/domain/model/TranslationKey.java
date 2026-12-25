@@ -100,6 +100,13 @@ public final class TranslationKey {
     }
 
     public void override(String languageTag, String text, String author, MessageGrammar grammar) {
+        requireAcceptable(languageTag, text, grammar);
+
+        overrides.put(languageTag, new LanguageOverride(text, defaults.get(languageTag), author, Instant.now()));
+    }
+
+    /** Refuses a text that could not override the default in the language, saying why. */
+    public void requireAcceptable(String languageTag, String text, MessageGrammar grammar) {
         SupportedLanguage.require(languageTag);
 
         if (text.isBlank()) {
@@ -111,9 +118,7 @@ public final class TranslationKey {
                 Map.of(KEY_PARAM, key, LANGUAGE_PARAM, languageTag, "reason", reason)
             );
         });
-        requireSamePlaceholders(languageTag, text, grammar);
-
-        overrides.put(languageTag, new LanguageOverride(text, defaults.get(languageTag), author, Instant.now()));
+        requireKnownPlaceholders(languageTag, text, grammar);
     }
 
     public void clearOverride(String languageTag) {
@@ -179,31 +184,21 @@ public final class TranslationKey {
         }
     }
 
-    private void requireSamePlaceholders(String languageTag, String text, MessageGrammar grammar) {
+    /** A placeholder nobody fills in would be shown as it is; one left out does no harm. */
+    private void requireKnownPlaceholders(String languageTag, String text, MessageGrammar grammar) {
         String currentDefault = defaults.get(languageTag);
         if (currentDefault == null) {
             return;
         }
 
-        Set<String> expected = grammar.placeholdersOf(languageTag, currentDefault);
-        Set<String> actual = grammar.placeholdersOf(languageTag, text);
-        if (expected.equals(actual)) {
-            return;
+        Set<String> unknown = new TreeSet<>(grammar.placeholdersOf(languageTag, text));
+        unknown.removeAll(grammar.placeholdersOf(languageTag, currentDefault));
+        if (!unknown.isEmpty()) {
+            throw new DomainException(
+                TranslationError.UNKNOWN_PLACEHOLDERS,
+                Map.of(KEY_PARAM, key, LANGUAGE_PARAM, languageTag, "placeholders", String.join(", ", unknown))
+            );
         }
-
-        throw new DomainException(
-            TranslationError.PLACEHOLDER_MISMATCH,
-            Map.of(
-                KEY_PARAM,
-                key,
-                LANGUAGE_PARAM,
-                languageTag,
-                "expected",
-                new TreeSet<>(expected).toString(),
-                "actual",
-                new TreeSet<>(actual).toString()
-            )
-        );
     }
 
     private static void requireRenderable(String key, Map<String, String> texts, MessageGrammar grammar) {

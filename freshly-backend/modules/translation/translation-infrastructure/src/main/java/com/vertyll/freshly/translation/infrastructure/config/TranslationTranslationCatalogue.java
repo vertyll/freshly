@@ -72,13 +72,8 @@ public class TranslationTranslationCatalogue implements TranslationCatalogue {
             )
         );
         defaults.put(
-            "error.translation.placeholderMismatch",
-            Map.of(
-                "en",
-                "This text must use the placeholders {expected}, but it uses {actual}.",
-                "pl",
-                "Ten tekst musi używać symboli {expected}, a używa {actual}."
-            )
+            "error.translation.unknownPlaceholders",
+            Map.of("en", "Unknown placeholders: {placeholders}.", "pl", "Nieznane parametry: {placeholders}.")
         );
         defaults.put(
             "error.translation.importUnreadable",
@@ -93,9 +88,32 @@ public class TranslationTranslationCatalogue implements TranslationCatalogue {
             "error.translation.importTooLarge",
             Map.of(
                 "en",
-                "That spreadsheet has {rows} rows; at most {limit} are accepted.",
+                "That spreadsheet has {rows, plural, one {# row} other {# rows}}; at most {limit} are accepted.",
                 "pl",
-                "Ten arkusz ma {rows} wierszy; przyjmowanych jest najwyżej {limit}."
+                "Ten arkusz ma {rows, plural, one {# wiersz} few {# wiersze} many {# wierszy} other {# wiersza}}; "
+                        + "przyjmowanych jest najwyżej {limit}."
+            )
+        );
+        defaults.put(
+            "error.translation.importWrongColumns",
+            Map.of(
+                "en",
+                "The first row of the sheet must contain the columns: {expected}.",
+                "pl",
+                "Pierwszy wiersz arkusza musi zawierać kolumny: {expected}."
+            )
+        );
+        defaults.put(
+            "error.translation.importDuplicateKey",
+            Map.of("en", "This key is in the file more than once.", "pl", "Ten klucz jest w pliku więcej niż raz.")
+        );
+        defaults.put(
+            "error.translation.importRejected",
+            Map.of(
+                "en",
+                "Nothing was imported: the file has {count, plural, one {# error} other {# errors}}.",
+                "pl",
+                "Nic nie zaimportowano: plik ma {count, plural, one {# błąd} few {# błędy} many {# błędów} other {# błędu}}."
             )
         );
         defaults.put(
@@ -107,9 +125,6 @@ public class TranslationTranslationCatalogue implements TranslationCatalogue {
                 "Token nie zawiera nazwy użytkownika, więc nie można przypisać autora zmiany."
             )
         );
-
-        defaults.put("translation.export.column.key", Map.of("en", "Key", "pl", "Klucz"));
-        defaults.put("translation.export.column.context", Map.of("en", "Module", "pl", "Moduł"));
 
         defaults.put(
             "permission.translations.read",

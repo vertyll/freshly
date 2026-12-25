@@ -19,36 +19,24 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class TranslationCatalogueRegistrar {
 
+    /** A default nobody could render, or a key two modules declare, stops the application from starting. */
     @Bean
     @Order(Ordered.HIGHEST_PRECEDENCE + 10)
-    // Any failure of one catalogue is logged, and the others still register without stopping startup.
-    @SuppressWarnings("PMD.AvoidCatchingGenericException")
     ApplicationRunner registerTranslationCatalogues(
         TranslationRegistrationUseCase registration,
         List<TranslationCatalogue> catalogues
     ) {
         return _ -> {
             Set<String> declaredKeys = new HashSet<>();
-            boolean complete = true;
             int total = 0;
 
             for (TranslationCatalogue catalogue : catalogues) {
-                try {
-                    total += registration.registerDefaults(catalogue.context(), catalogue.defaults());
-                    declaredKeys.addAll(catalogue.defaults().keySet());
-                } catch (RuntimeException e) {
-                    complete = false;
-                    log.error("Could not register translations for {}", catalogue.context(), e);
-                }
+                total += registration.registerDefaults(catalogue.context(), catalogue.defaults());
+                declaredKeys.addAll(catalogue.defaults().keySet());
             }
 
             log.info("Registered {} translation keys from {} catalogues", total, catalogues.size());
-
-            if (complete) {
-                registration.markOrphans(declaredKeys);
-            } else {
-                log.warn("Skipping the orphan sweep: at least one catalogue did not register");
-            }
+            registration.markOrphans(declaredKeys);
         };
     }
 }

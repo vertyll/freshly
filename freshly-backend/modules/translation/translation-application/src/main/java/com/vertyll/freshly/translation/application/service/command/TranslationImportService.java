@@ -1,12 +1,11 @@
 package com.vertyll.freshly.translation.application.service.command;
 
 import java.util.ArrayList;
-import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.TreeSet;
 import java.util.stream.Collectors;
 
 import org.jspecify.annotations.Nullable;
@@ -14,9 +13,11 @@ import org.jspecify.annotations.Nullable;
 import com.vertyll.freshly.lang.error.DomainException;
 import com.vertyll.freshly.lang.logging.UseCaseLogger;
 import com.vertyll.freshly.translation.application.command.ImportTranslationsCommand;
-import com.vertyll.freshly.translation.application.command.ImportedTranslation;
-import com.vertyll.freshly.translation.application.dto.ImportReport;
+import com.vertyll.freshly.translation.application.command.ImportedRow;
+import com.vertyll.freshly.translation.application.dto.ImportResult;
+import com.vertyll.freshly.translation.application.dto.RejectedTranslation;
 import com.vertyll.freshly.translation.application.port.inbound.command.TranslationImportUseCase;
+import com.vertyll.freshly.translation.domain.error.TranslationError;
 import com.vertyll.freshly.translation.domain.model.MessageGrammar;
 import com.vertyll.freshly.translation.domain.model.SupportedLanguage;
 import com.vertyll.freshly.translation.domain.model.TranslationKey;
@@ -34,120 +35,91 @@ public class TranslationImportService implements TranslationImportUseCase {
     }
 
     @Override
-    public ImportReport importOverrides(ImportTranslationsCommand command) {
-        Set<String> languages = Set.copyOf(SupportedLanguage.tags());
-        Map<String, TranslationKey> known = translations
-            .findAllByKeys(command.rows().stream().map(ImportedTranslation::key).collect(Collectors.toSet()));
+    public ImportResult importOverrides(ImportTranslationsCommand command) {
+        Map<String, TranslationKey> known =
+                translations.findAllByKeys(command.rows().stream().map(ImportedRow::key).collect(Collectors.toSet()));
 
-        Set<String> unknownKeys = new TreeSet<>();
-        Set<String> unknownLanguages = new TreeSet<>();
-        List<ImportReport.RejectedRow> rejected = new ArrayList<>();
-        Map<String, TranslationKey> touched = new LinkedHashMap<>();
-
-        Map<Outcome, Integer> outcomes = new EnumMap<>(Outcome.class);
-
-        for (ImportedTranslation row : command.rows()) {
-            TranslationKey key = known.get(row.key());
-            if (key == null) {
-                unknownKeys.add(row.key());
-            } else if (languages.contains(row.language())) {
-                Outcome outcome = apply(key, row, command.importedBy(), rejected);
-                outcomes.merge(outcome, 1, Integer::sum);
-                if (outcome == Outcome.APPLIED || outcome == Outcome.CLEARED) {
-                    touched.put(key.key(), key);
-                }
-            } else {
-                unknownLanguages.add(row.language());
-            }
-        }
-
-        int applied = outcomes.getOrDefault(Outcome.APPLIED, 0);
-        int cleared = outcomes.getOrDefault(Outcome.CLEARED, 0);
-        int unchanged = outcomes.getOrDefault(Outcome.UNCHANGED, 0);
-
-        translations.saveAll(touched.values());
-        logger.info(
-            "Import by {}: {} applied, {} cleared, {} unchanged, {} rejected, {} unknown keys",
-            command.importedBy(),
-            applied,
-            cleared,
-            unchanged,
-            rejected.size(),
-            unknownKeys.size()
-        );
-
-        return new ImportReport(
-            applied,
-            cleared,
-            unchanged,
-            List.copyOf(unknownKeys),
-            List.copyOf(unknownLanguages),
-            rejected,
-            missingAfterImport(languages)
-        );
-    }
-
-    private Outcome apply(
-        TranslationKey key,
-        ImportedTranslation row,
-        String importedBy,
-        List<ImportReport.RejectedRow> rejected
-    ) {
-        String currentDefault = key.defaults().get(row.language());
-
-        if (row.text().equals(currentDefault)) {
-            if (!key.overrides().containsKey(row.language())) {
-                return Outcome.UNCHANGED;
-            }
-            key.clearOverride(row.language());
-            return Outcome.CLEARED;
-        }
-
-        if (row.text().equals(textOf(key, row.language()))) {
-            return Outcome.UNCHANGED;
-        }
-
-        try {
-            key.override(row.language(), row.text(), importedBy, grammar);
-            return Outcome.APPLIED;
-        } catch (DomainException refused) {
-            rejected.add(
-                new ImportReport.RejectedRow(
-                    row.rowNumber(),
-                    row.key(),
-                    row.language(),
-                    refused.error().key(),
-                    refused.params()
-                )
+        List<RejectedTranslation> rejections = rejections(command.rows(), known);
+        if (!rejections.isEmpty()) {
+            logger.info("Import by {} refused: {} errors", command.importedBy(), rejections.size());
+            throw new DomainException(
+                TranslationError.IMPORT_REJECTED,
+                Map.of("count", rejections.size(), "rejections", rejections)
             );
-            return Outcome.REJECTED;
         }
-    }
 
-    @Nullable
-    private static String textOf(TranslationKey key, String language) {
-        TranslationKey.LanguageOverride override = key.overrides().get(language);
-        return override == null ? null : override.text();
-    }
-
-    private List<ImportReport.MissingTranslation> missingAfterImport(Set<String> languages) {
-        List<ImportReport.MissingTranslation> missing = new ArrayList<>();
-        Set<String> inOrder = new TreeSet<>(languages);
-
-        for (TranslationKey key : translations.findAll()) {
-            for (String language : inOrder) {
-                if (key.resolve(language).filter(text -> !text.isBlank()).isEmpty()) {
-                    missing.add(new ImportReport.MissingTranslation(key.key(), language));
-                }
+        List<TranslationKey> updated = new ArrayList<>();
+        for (ImportedRow row : command.rows()) {
+            TranslationKey key = known.get(row.key());
+            Map<String, String> changed = key == null ? Map.of() : changedTexts(row, key);
+            if (key != null && !changed.isEmpty()) {
+                changed.forEach((language, text) -> apply(key, language, text, command.importedBy()));
+                updated.add(key);
             }
         }
-        return missing;
+        translations.saveAll(updated);
+
+        ImportResult result = new ImportResult(updated.size(), command.rows().size() - updated.size());
+        logger
+            .info("Import by {}: {} updated, {} unchanged", command.importedBy(), result.updated(), result.unchanged());
+        return result;
     }
 
-    private enum Outcome {
-        APPLIED,
-        CLEARED,
-        UNCHANGED,
-        REJECTED
+    private List<RejectedTranslation> rejections(List<ImportedRow> rows, Map<String, TranslationKey> known) {
+        List<RejectedTranslation> rejections = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        for (ImportedRow row : rows) {
+            TranslationKey key = known.get(row.key());
+            boolean repeated = !seen.add(row.key());
+            if (repeated) {
+                rejections.add(rejected(row, null, TranslationError.IMPORT_DUPLICATE_KEY.key(), Map.of()));
+            } else if (key == null) {
+                rejections.add(rejected(row, null, TranslationError.KEY_NOT_FOUND.key(), Map.of()));
+            } else {
+                rejections.addAll(rejectedTexts(row, key));
+            }
+        }
+        return rejections;
+    }
+
+    private List<RejectedTranslation> rejectedTexts(ImportedRow row, TranslationKey key) {
+        List<RejectedTranslation> rejections = new ArrayList<>();
+        changedTexts(row, key).forEach((language, text) -> {
+            try {
+                key.requireAcceptable(language, text, grammar);
+            } catch (DomainException refused) {
+                rejections.add(rejected(row, language, refused.error().key(), refused.params()));
+            }
+        });
+        return rejections;
+    }
+
+    /** The texts of the row that differ from the catalog, by language, in the order of the columns. */
+    private static Map<String, String> changedTexts(ImportedRow row, TranslationKey key) {
+        Map<String, String> changed = new LinkedHashMap<>();
+        for (String language : SupportedLanguage.tags()) {
+            String text = row.texts().getOrDefault(language, "");
+            if (!text.equals(key.resolve(language).orElse("").strip())) {
+                changed.put(language, text);
+            }
+        }
+        return changed;
+    }
+
+    private void apply(TranslationKey key, String language, String text, String author) {
+        if (text.equals(key.defaults().get(language))) {
+            key.clearOverride(language);
+        } else {
+            key.override(language, text, author, grammar);
+        }
+    }
+
+    private static RejectedTranslation rejected(
+        ImportedRow row,
+        @Nullable String language,
+        String code,
+        Map<String, Object> params
+    ) {
+        return new RejectedTranslation(row.number(), row.key(), language, code, params);
     }
 }

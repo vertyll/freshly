@@ -90,7 +90,12 @@ public class PlatformTranslationCatalogue implements TranslationCatalogue {
         defaults.put("validation.required", Map.of("en", "This field is required.", "pl", "To pole jest wymagane."));
         defaults.put(
             "validation.size",
-            Map.of("en", "Must be between {min} and {max} characters.", "pl", "Musi mieć od {min} do {max} znaków.")
+            Map.of(
+                "en",
+                "Must be between {min} and {max, plural, one {# character} other {# characters}}.",
+                "pl",
+                "Musi mieć od {min} do {max, plural, one {# znaku} few {# znaków} many {# znaków} other {# znaku}}."
+            )
         );
         defaults.put(
             "validation.min",

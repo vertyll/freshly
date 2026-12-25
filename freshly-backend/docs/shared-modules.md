@@ -23,15 +23,15 @@ and the merged type would immediately need to satisfy both.
 
 ## The modules
 
-| Module            | Framework-free | Who may depend on it                      | Contains                                                                                                                                                                                      |
-|-------------------|----------------|-------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `shared-lang`     | yes            | anything                                  | `DomainError`, `ErrorKind`, `DomainException`, `PageRequest`, `PageResult`, `PagedResponse`, `PaginationMeta`, `VersionGuard`, `UseCaseLogger`, `TranslationCatalogue`, `TranslationResolver` |
-| `shared-authz`    | yes            | anything                                  | `PermissionDescriptor`, `PermissionCatalogue`, `StockRole`, `PermissionScope`, `CallerRoles`, `PermissionEvaluator`                                                                           |
-| `shared-i18n`     | yes            | anything                                  | `IcuMessages`                                                                                                                                                                                 |
-| `shared-infra`    | no             | `*-infrastructure`, `bootstrap`           | `TransactionalUseCaseFactory`, `Slf4jUseCaseLogger`, `CacheConfig`, `CacheSpec`, `MongoIndexes`                                                                                               |
-| `shared-web`      | no             | `*-infrastructure`, `bootstrap`           | `GlobalExceptionHandler`, `Problems`, `ErrorHttpStatusMapper`, `ETagUtil`, `MessageResolver`, the security annotations                                                                        |
-| `shared-security` | no             | `bootstrap`                               | filter chain, method security, `AuthenticationRoles`, `CallerRolesArgumentResolver`, `KeycloakRealmRoleConverter`, `PublicEndpointRegistry`, `ProblemAuthenticationEntryPoint`                |
-| `shared-archunit` | test-only      | `*-infrastructure` test, `bootstrap` test | the rules                                                                                                                                                                                     |
+| Module            | Framework-free | Who may depend on it                      | Contains                                                                                                                                                                       |
+|-------------------|----------------|-------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `shared-lang`     | yes            | anything                                  | `DomainError`, `ErrorKind`, `DomainException`, `PageRequest`, `PageResult`, `PagedResponse`, `PaginationMeta`, `VersionGuard`, `UseCaseLogger`, `TranslationCatalogue`         |
+| `shared-authz`    | yes            | anything                                  | `PermissionDescriptor`, `PermissionCatalogue`, `StockRole`, `PermissionScope`, `CallerRoles`, `PermissionEvaluator`                                                            |
+| `shared-i18n`     | yes            | anything                                  | `IcuMessages`                                                                                                                                                                  |
+| `shared-infra`    | no             | `*-infrastructure`, `bootstrap`           | `TransactionalUseCaseFactory`, `Slf4jUseCaseLogger`, `CacheConfig`, `CacheSpec`, `MongoIndexes`                                                                                |
+| `shared-web`      | no             | `*-infrastructure`, `bootstrap`           | `GlobalExceptionHandler`, `Problems`, `ErrorHttpStatusMapper`, `ETagUtil`, the security annotations                                                                            |
+| `shared-security` | no             | `bootstrap`                               | filter chain, method security, `AuthenticationRoles`, `CallerRolesArgumentResolver`, `KeycloakRealmRoleConverter`, `PublicEndpointRegistry`, `ProblemAuthenticationEntryPoint` |
+| `shared-archunit` | test-only      | `*-infrastructure` test, `bootstrap` test | the rules                                                                                                                                                                      |
 
 ### `shared-lang` is not a Shared Kernel
 
@@ -61,14 +61,12 @@ Framework-free, so it can appear in an application layer's signature.
 
 ### `shared-i18n` holds one class, and that is the point
 
-It carries `IcuMessages` — compile-check a message pattern, report its placeholders, render
-it — and the ICU4J dependency that makes those possible.
+It carries `IcuMessages` — compile-check a message pattern, and report its placeholders —
+and the ICU4J dependency that makes those possible.
 
-Two projects use it: `shared-web`, which renders every problem detail, and `translation-infrastructure`, which supplies
-the `MessageGrammar` the aggregate validates against. Neither is a bounded context's inner layer, so the obvious
-alternative is to put the class in `shared-web` and have the translation context depend on the web platform
-for it. That reads wrong the moment it is written down: nothing about compiling a message
-pattern is about HTTP.
+`translation-infrastructure` uses it to supply the `MessageGrammar` the aggregate validates against, and so do the
+tests of the inner layers and of `bootstrap`, which check the default texts. Those inner layers may not depend on a
+framework, so the class cannot live in `translation-infrastructure`, beside the persistence and the web.
 
 The other alternative is `shared-lang`. That module is on to compile classpath of every
 domain and application project in the application, and its whole claim is that depending on
@@ -132,14 +130,11 @@ application either fails to start or — depending on resolution order. Starts w
 module's caches registered and the other's silently absent, and a `@Cacheable` naming a
 missing cache throws at the first call rather than at start-up.
 
-### `TranslationResolver` and `TranslationCatalogue`
+### `TranslationCatalogue`
 
-Text is stored by the `translation` context, and the platform's `MessageResolver` needs to
-read it — including on the error path, where every problem document resolves a key.
-
-Same treatment: `shared-lang` declares `TranslationResolver`, `translation-infrastructure`
-supplies the bean, and `TranslationCatalogue` runs the other way so each module declares its
-own defaults without anything central to edit.
+Text is stored by the `translation` context, and every module, the platform included, ships some. `shared-lang`
+declares `TranslationCatalogue`, each module implements it with its own defaults, and the context collects them, without
+anything central to edit. The platform never reads a text back: it answers with keys, and the client translates them.
 
 ### Permissions are per context; roles are not
 

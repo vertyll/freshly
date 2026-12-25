@@ -32,7 +32,6 @@ import com.vertyll.freshly.translation.application.port.inbound.query.Translatio
 import com.vertyll.freshly.translation.application.security.TranslationPermission;
 import com.vertyll.freshly.translation.domain.model.SupportedLanguage;
 import com.vertyll.freshly.translation.infrastructure.resolver.CachedTranslationBundles;
-import com.vertyll.freshly.translation.infrastructure.resolver.StoredTranslationResolver;
 import com.vertyll.freshly.translation.infrastructure.web.dto.OverrideTranslationRequestDto;
 import com.vertyll.freshly.web.http.ETagUtil;
 import com.vertyll.freshly.web.security.PublicEndpoint;
@@ -47,14 +46,19 @@ public class TranslationController {
     private static final String DEFAULT_PAGE = "0";
     private static final String DEFAULT_SIZE = "50";
 
+    /**
+     * Two letters and nothing else, so that the public address does not match the protected ones
+     * beside it, such as {@code /stale}.
+     */
+    private static final String LANGUAGE_CODE = "/{language:[a-z][a-z]}";
+
     private static final Duration BUNDLE_MAX_AGE = Duration.ofMinutes(5);
 
     private final TranslationQueryUseCase queries;
     private final TranslationAdminUseCase admin;
-    private final StoredTranslationResolver resolverCache;
     private final CachedTranslationBundles bundles;
 
-    @GetMapping("/bundles/{language}")
+    @GetMapping(LANGUAGE_CODE)
     @PublicEndpoint("the sign-in page needs its labels before anyone can sign in")
     public ResponseEntity<Map<String, String>> bundle(
         @PathVariable String language,
@@ -114,7 +118,6 @@ public class TranslationController {
     ) {
         TranslationEntry updated =
                 admin.override(request.toCommand(key, language, JwtAuthor.of(jwt), ETagUtil.parseVersion(ifMatch)));
-        resolverCache.invalidate();
         bundles.invalidate();
 
         return ResponseEntity.ok().eTag(ETagUtil.buildWeakETag(updated.version())).body(updated);
@@ -124,7 +127,6 @@ public class TranslationController {
     @RequirePermission(TranslationPermission.Values.TRANSLATIONS_EDIT)
     public ResponseEntity<TranslationEntry> clearOverride(@PathVariable String key, @PathVariable String language) {
         TranslationEntry updated = admin.clearOverride(key, language);
-        resolverCache.invalidate();
         bundles.invalidate();
 
         return ResponseEntity.ok().eTag(ETagUtil.buildWeakETag(updated.version())).body(updated);
