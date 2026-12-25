@@ -6,7 +6,7 @@ import com.vertyll.freshly.airquality.domain.model.Station;
 import com.vertyll.freshly.airquality.domain.model.StationDistance;
 
 public record NearbyStationResponse(
-    int stationId,
+    int id,
     String name,
     @Nullable String city,
     @Nullable String address,

@@ -10,8 +10,7 @@ import com.vertyll.freshly.airquality.domain.model.AirQualityLevel;
 import com.vertyll.freshly.airquality.domain.model.AirQualityMeasurement;
 
 public record MeasurementResponse(
-    int stationId,
-    String stationName,
+    StationReference station,
     Instant measuredAt,
     @Nullable String overallLevel,
     Map<String, String> indexLevels,
@@ -33,8 +32,7 @@ public record MeasurementResponse(
         AirQualityLevel overall = measurement.overallLevel();
 
         return new MeasurementResponse(
-            measurement.stationId(),
-            measurement.stationName(),
+            new StationReference(measurement.stationId(), measurement.stationName()),
             measurement.measuredAt(),
             overall == null ? null : overall.name(),
             levels,

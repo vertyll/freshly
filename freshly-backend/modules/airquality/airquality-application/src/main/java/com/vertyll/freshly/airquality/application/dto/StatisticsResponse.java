@@ -9,8 +9,7 @@ import org.jspecify.annotations.Nullable;
 import com.vertyll.freshly.airquality.domain.model.AirQualityStatistics;
 
 public record StatisticsResponse(
-    int stationId,
-    String stationName,
+    StationReference station,
     Instant periodStart,
     Instant periodEnd,
     int measurementCount,
@@ -45,8 +44,7 @@ public record StatisticsResponse(
         statistics.levelDistribution().forEach((level, count) -> distribution.put(level.name(), count));
 
         return new StatisticsResponse(
-            statistics.stationId(),
-            statistics.stationName(),
+            new StationReference(statistics.stationId(), statistics.stationName()),
             statistics.window().from(),
             statistics.window().to(),
             statistics.measurementCount(),
