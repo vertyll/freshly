@@ -24,12 +24,12 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.vertyll.freshly.lang.page.PageRequest;
 import com.vertyll.freshly.lang.page.PagedResponse;
+import com.vertyll.freshly.useraccess.application.dto.UserResponse;
 import com.vertyll.freshly.useraccess.application.port.inbound.command.UserAccessCommandUseCase;
 import com.vertyll.freshly.useraccess.application.port.inbound.query.UserAccessQueryUseCase;
 import com.vertyll.freshly.useraccess.application.security.UserAccessPermission;
 import com.vertyll.freshly.useraccess.infrastructure.web.dto.CreateUserRequestDto;
 import com.vertyll.freshly.useraccess.infrastructure.web.dto.UpdateUserRolesRequestDto;
-import com.vertyll.freshly.useraccess.infrastructure.web.dto.UserResponseDto;
 import com.vertyll.freshly.web.http.ETagUtil;
 import com.vertyll.freshly.web.security.RequirePermission;
 
@@ -49,8 +49,8 @@ public class UserController {
 
     @PostMapping
     @RequirePermission(UserAccessPermission.Values.USERS_CREATE)
-    public ResponseEntity<UserResponseDto> createUser(@Valid @RequestBody CreateUserRequestDto request) {
-        UserResponseDto body = UserResponseDto.from(commands.createUser(request.toCommand()));
+    public ResponseEntity<UserResponse> createUser(@Valid @RequestBody CreateUserRequestDto request) {
+        UserResponse body = commands.createUser(request.toCommand());
 
         return ResponseEntity.created(URI.create("/api/users/" + body.keycloakUserId()))
             .eTag(ETagUtil.buildWeakETag(body.version()))
@@ -59,19 +59,19 @@ public class UserController {
 
     @GetMapping("/{userId}")
     @RequirePermission(UserAccessPermission.Values.USERS_READ)
-    public ResponseEntity<UserResponseDto> getUser(@PathVariable UUID userId) {
-        UserResponseDto body = UserResponseDto.from(queries.getUser(userId));
+    public ResponseEntity<UserResponse> getUser(@PathVariable UUID userId) {
+        UserResponse body = queries.getUser(userId);
 
         return ResponseEntity.ok().eTag(ETagUtil.buildWeakETag(body.version())).body(body);
     }
 
     @GetMapping
     @RequirePermission(UserAccessPermission.Values.USERS_READ)
-    public PagedResponse<UserResponseDto> listUsers(
+    public PagedResponse<UserResponse> listUsers(
         @RequestParam(defaultValue = DEFAULT_PAGE) int page,
         @RequestParam(defaultValue = DEFAULT_SIZE) int size
     ) {
-        return queries.listUsers(new PageRequest(page, size)).map(UserResponseDto::from);
+        return queries.listUsers(new PageRequest(page, size));
     }
 
     @PatchMapping("/{userId}/activate")
@@ -97,13 +97,12 @@ public class UserController {
 
     @PutMapping("/{userId}/roles")
     @RequirePermission(UserAccessPermission.Values.USERS_MANAGE_ROLES)
-    public ResponseEntity<UserResponseDto> replaceRoles(
+    public ResponseEntity<UserResponse> replaceRoles(
         @PathVariable UUID userId,
         @Valid @RequestBody UpdateUserRolesRequestDto request,
         @RequestHeader(value = HttpHeaders.IF_MATCH, required = false) @Nullable String ifMatch
     ) {
-        UserResponseDto body = UserResponseDto
-            .from(commands.replaceUserRoles(request.toCommand(userId, ETagUtil.parseVersion(ifMatch))));
+        UserResponse body = commands.replaceUserRoles(request.toCommand(userId, ETagUtil.parseVersion(ifMatch)));
 
         return ResponseEntity.ok().eTag(ETagUtil.buildWeakETag(body.version())).body(body);
     }

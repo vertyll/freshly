@@ -10,8 +10,7 @@ import com.vertyll.freshly.airquality.domain.model.AirQualityStatistics;
 
 public record StatisticsResponse(
     StationReference station,
-    Instant periodStart,
-    Instant periodEnd,
+    Period period,
     int measurementCount,
     @Nullable String dominantQualityLevel,
     Map<String, PollutantSummaryResponse> pollutants,
@@ -21,6 +20,9 @@ public record StatisticsResponse(
     public StatisticsResponse {
         pollutants = Map.copyOf(pollutants);
         levelDistribution = Map.copyOf(levelDistribution);
+    }
+
+    public record Period(Instant start, Instant end) {
     }
 
     public record PollutantSummaryResponse(
@@ -45,8 +47,7 @@ public record StatisticsResponse(
 
         return new StatisticsResponse(
             new StationReference(statistics.stationId(), statistics.stationName()),
-            statistics.window().from(),
-            statistics.window().to(),
+            new Period(statistics.window().from(), statistics.window().to()),
             statistics.measurementCount(),
             statistics.dominantLevel().map(Enum::name).orElse(null),
             pollutants,

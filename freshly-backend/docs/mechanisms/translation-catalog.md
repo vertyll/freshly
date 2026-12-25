@@ -57,6 +57,10 @@ An administrator who still wants the override saves the same text again, which i
 one who wants the new default clears the override. An override equal to its default is none, and a text filled in where
 the language had no default goes stale once the module declares one.
 
+An entry gives its `translations`, one for each language: the `text` readers get, the `defaultText`, whether it is
+`customized`, the `overriddenDefault` of a stale one, and in `override` who worded it and when. A text there is none of
+is empty.
+
 `status` also takes `MISSING`, the keys without a text in some language, and `OVERRIDDEN`.
 
 ## The message format is ICU

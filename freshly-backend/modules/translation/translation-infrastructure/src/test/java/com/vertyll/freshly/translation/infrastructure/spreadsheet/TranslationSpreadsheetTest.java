@@ -4,6 +4,7 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
@@ -15,7 +16,8 @@ import org.junit.jupiter.api.Test;
 import com.vertyll.freshly.lang.error.DomainException;
 import com.vertyll.freshly.translation.application.command.ImportedRow;
 import com.vertyll.freshly.translation.application.dto.TranslationEntry;
-import com.vertyll.freshly.translation.application.dto.TranslationEntry.LanguageValue;
+import com.vertyll.freshly.translation.application.dto.TranslationEntry.KeyTranslation;
+import com.vertyll.freshly.translation.application.dto.TranslationEntry.OverrideDetails;
 import com.vertyll.freshly.translation.domain.error.TranslationError;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -26,12 +28,12 @@ class TranslationSpreadsheetTest {
 
     private final TranslationSpreadsheet spreadsheet = new TranslationSpreadsheet();
 
-    private static LanguageValue byDefault(String text) {
-        return new LanguageValue(text, null, null, null, null, false);
+    private static KeyTranslation byDefault(String language, String text) {
+        return new KeyTranslation(language, text, text, false, null, null);
     }
 
-    private static TranslationEntry entry(String key, LanguageValue english, LanguageValue polish) {
-        return new TranslationEntry(key, "web", Map.of("en", english, "pl", polish), false, 1L);
+    private static TranslationEntry entry(String key, KeyTranslation english, KeyTranslation polish) {
+        return new TranslationEntry(key, "web", List.of(english, polish), 1L);
     }
 
     private List<ImportedRow> reread(TranslationEntry... entries) {
@@ -61,23 +63,24 @@ class TranslationSpreadsheetTest {
 
     @Test
     void whatIsWrittenIsReadBackWithItsRowNumbers() {
-        assertThat(reread(entry("a.key", byDefault("Hello"), byDefault("Witaj"))))
+        assertThat(reread(entry("a.key", byDefault("en", "Hello"), byDefault("pl", "Witaj"))))
             .containsExactly(new ImportedRow(2, "a.key", Map.of("en", "Hello", "pl", "Witaj")));
     }
 
     @Test
     void anOverrideIsWrittenInsteadOfTheDefault() {
-        LanguageValue overridden = new LanguageValue("Hello", "Hi", "Hello", "editor", null, false);
+        KeyTranslation overridden =
+                new KeyTranslation("en", "Hi", "Hello", true, null, new OverrideDetails("editor", Instant.EPOCH));
 
-        assertThat(reread(entry("a.key", overridden, byDefault("Witaj"))))
+        assertThat(reread(entry("a.key", overridden, byDefault("pl", "Witaj"))))
             .containsExactly(new ImportedRow(2, "a.key", Map.of("en", "Hi", "pl", "Witaj")));
     }
 
     @Test
     void aLanguageWithoutTextIsReadAsEmpty() {
-        LanguageValue empty = new LanguageValue(null, null, null, null, null, false);
+        KeyTranslation empty = byDefault("pl", "");
 
-        assertThat(reread(entry("a.key", byDefault("Hello"), empty)))
+        assertThat(reread(entry("a.key", byDefault("en", "Hello"), empty)))
             .containsExactly(new ImportedRow(2, "a.key", Map.of("en", "Hello", "pl", "")));
     }
 

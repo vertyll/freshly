@@ -100,7 +100,7 @@ class AirQualityQueryServiceTest {
         assertThat(statistics.dominantQualityLevel()).isEqualTo("BAD");
         assertThat(statistics.pollutants()).containsOnlyKeys("PM10");
         assertThat(statistics.levelDistribution()).containsEntry("BAD", 2);
-        assertThat(statistics.periodStart()).isEqualTo(WINDOW.from());
+        assertThat(statistics.period().start()).isEqualTo(WINDOW.from());
     }
 
     @Test
@@ -136,7 +136,7 @@ class AirQualityQueryServiceTest {
     void nearbyStationsComeFromTheCatalogue() {
         List<NearbyStationResponse> nearby = service.stationsNear(new Coordinates(50.0, 20.0), new SearchRadius(10.0));
 
-        assertThat(nearby).extracting(NearbyStationResponse::id).containsExactly(STATION.id());
+        assertThat(nearby).extracting(nearest -> nearest.station().id()).containsExactly(STATION.id());
     }
 
     private static final class History implements AirQualityHistoryRepository {

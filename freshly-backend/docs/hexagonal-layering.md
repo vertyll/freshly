@@ -134,6 +134,10 @@ annotations, because those constraints describe an **HTTP** contract enforced by
 Spring MVC. Use cases take **commands** built by the controller — already parsed
 and typed, so a use case can never receive a half-validated request.
 
+Responses are the use cases' own: a query answers with a type of `application/dto`, mapped from the domain in its
+`from`, and the controller returns it as it is, so a domain object never leaves the application. A type of its own in
+`infrastructure/web/dto` is added only where HTTP needs another shape, such as the session.
+
 Validation is split, not duplicated:
 
 | Kind                                        | Enforced by         |

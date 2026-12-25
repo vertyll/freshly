@@ -33,8 +33,6 @@ import com.vertyll.freshly.translation.application.command.ImportedRow;
 import com.vertyll.freshly.translation.application.dto.TranslationEntry;
 import com.vertyll.freshly.translation.domain.error.TranslationError;
 
-import static java.util.Objects.requireNonNull;
-
 @Component
 public class TranslationSpreadsheet {
     public static final String CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -116,19 +114,23 @@ public class TranslationSpreadsheet {
             row.createCell(CONTEXT_COLUMN).setCellValue(entry.context());
 
             for (int column = 0; column < languages.size(); column++) {
-                TranslationEntry.LanguageValue value = requireNonNull(
-                    entry.values().get(languages.get(column)),
-                    "No value for language " + languages.get(column) + " in " + entry.key()
-                );
+                TranslationEntry.KeyTranslation translation = translationIn(languages.get(column), entry);
                 Cell cell = row.createCell(FIRST_LANGUAGE_COLUMN + column);
 
-                String text = value.overrideText() == null ? value.defaultText() : value.overrideText();
-                cell.setCellValue(text == null ? "" : text);
-                if (value.overrideText() != null) {
+                cell.setCellValue(translation.text());
+                if (translation.customized()) {
                     cell.setCellStyle(overrideStyle);
                 }
             }
         }
+    }
+
+    private static TranslationEntry.KeyTranslation translationIn(String language, TranslationEntry entry) {
+        return entry.translations()
+            .stream()
+            .filter(translation -> translation.language().equals(language))
+            .findFirst()
+            .orElseThrow(() -> new IllegalArgumentException("No text in " + language + " for " + entry.key()));
     }
 
     private static List<ImportedRow> readRows(Sheet sheet, List<String> languages) {

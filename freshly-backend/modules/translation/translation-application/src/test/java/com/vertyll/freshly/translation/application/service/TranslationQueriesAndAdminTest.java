@@ -19,6 +19,8 @@ import com.vertyll.freshly.lang.page.PagedResponse;
 import com.vertyll.freshly.translation.application.command.OverrideTranslationCommand;
 import com.vertyll.freshly.translation.application.dto.TranslationBundle;
 import com.vertyll.freshly.translation.application.dto.TranslationEntry;
+import com.vertyll.freshly.translation.application.dto.TranslationEntry.KeyTranslation;
+import com.vertyll.freshly.translation.application.dto.TranslationEntry.OverrideDetails;
 import com.vertyll.freshly.translation.application.service.command.TranslationAdminService;
 import com.vertyll.freshly.translation.application.service.query.TranslationQueryService;
 import com.vertyll.freshly.translation.domain.error.TranslationError;
@@ -118,11 +120,14 @@ class TranslationQueriesAndAdminTest {
     void anEntryShowsTheOverrideBesideTheDefaultAndWhoMadeIt() {
         TranslationEntry entry = overrideInPolish("Odnośnik wygasł.", null);
 
-        TranslationEntry.LanguageValue polish = entry.values().get("pl");
+        KeyTranslation polish = in("pl", entry);
+        assertThat(polish.text()).isEqualTo("Odnośnik wygasł.");
         assertThat(polish.defaultText()).isEqualTo("Link wygasł.");
-        assertThat(polish.overrideText()).isEqualTo("Odnośnik wygasł.");
-        assertThat(polish.author()).isEqualTo(EDITOR);
-        assertThat(entry.values().get("en").overrideText()).isNull();
+        assertThat(polish.customized()).isTrue();
+        assertThat(polish.overriddenDefault()).isNull();
+        assertThat(polish.override()).isNotNull().extracting(OverrideDetails::author).isEqualTo(EDITOR);
+        assertThat(in("en", entry).customized()).isFalse();
+        assertThat(in("en", entry).override()).isNull();
     }
 
     @Test
@@ -150,7 +155,8 @@ class TranslationQueriesAndAdminTest {
 
         TranslationEntry entry = admin.clearOverride(KEY, "pl");
 
-        assertThat(entry.values().get("pl").overrideText()).isNull();
+        assertThat(in("pl", entry).customized()).isFalse();
+        assertThat(in("pl", entry).text()).isEqualTo("Link wygasł.");
         assertThat(queries.resolve(KEY, "pl")).contains("Link wygasł.");
     }
 
@@ -170,11 +176,8 @@ class TranslationQueriesAndAdminTest {
             .orElseThrow()
             .refreshDefaults("auth", Map.of("en", "Link expired.", "pl", "Link stracił ważność."), GRAMMAR);
 
-        assertThat(inStatus(TranslationStatus.STALE)).singleElement().satisfies(entry -> {
-            assertThat(entry.hasStaleOverride()).isTrue();
-            assertThat(entry.values().get("pl").stale()).isTrue();
-            assertThat(entry.values().get("pl").overriddenDefault()).isEqualTo("Link wygasł.");
-        });
+        assertThat(inStatus(TranslationStatus.STALE)).singleElement()
+            .satisfies(entry -> assertThat(in("pl", entry).overriddenDefault()).isEqualTo("Link wygasł."));
     }
 
     @Test
@@ -208,6 +211,14 @@ class TranslationQueriesAndAdminTest {
         overrideInPolish("Link wygasł.", STORED_VERSION);
 
         assertThat(inStatus(TranslationStatus.OVERRIDDEN)).isEmpty();
+    }
+
+    private static KeyTranslation in(String language, TranslationEntry entry) {
+        return entry.translations()
+            .stream()
+            .filter(translation -> translation.language().equals(language))
+            .findFirst()
+            .orElseThrow();
     }
 
     private List<TranslationEntry> inStatus(TranslationStatus status) {
