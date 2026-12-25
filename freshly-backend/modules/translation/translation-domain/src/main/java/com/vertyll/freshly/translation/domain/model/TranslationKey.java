@@ -25,8 +25,7 @@ public final class TranslationKey {
     private static final String LANGUAGE_PARAM = "language";
 
     private static final Pattern SEGMENT_SEPARATOR = Pattern.compile("\\.");
-    private static final Pattern FIRST_SEGMENT = Pattern.compile("[a-z][a-zA-Z0-9]*");
-    private static final Pattern SEGMENT = Pattern.compile("[a-zA-Z0-9]+");
+    private static final Pattern SEGMENT = Pattern.compile("\\w+");
 
     private final String key;
     private String context;
@@ -239,7 +238,6 @@ public final class TranslationKey {
 
     private static boolean isValidKey(String value) {
         String[] segments = SEGMENT_SEPARATOR.split(value, -1);
-        return segments.length > 1 && FIRST_SEGMENT.matcher(segments[0]).matches()
-                && Arrays.stream(segments, 1, segments.length).allMatch(segment -> SEGMENT.matcher(segment).matches());
+        return segments.length > 1 && Arrays.stream(segments).allMatch(segment -> SEGMENT.matcher(segment).matches());
     }
 }
