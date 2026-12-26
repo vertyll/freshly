@@ -9,7 +9,7 @@ import com.vertyll.freshly.airquality.domain.model.StationDistance;
 public record NearbyStationResponse(NearbyStation station, double distanceInKm) {
 
     public record NearbyStation(
-        int id,
+        String id,
         String name,
         @Nullable String city,
         @Nullable String address,
@@ -28,7 +28,7 @@ public record NearbyStationResponse(NearbyStation station, double distanceInKm) 
         Station station = stationDistance.station();
         return new NearbyStationResponse(
             new NearbyStation(
-                station.id(),
+                String.valueOf(station.id()),
                 station.name(),
                 station.city(),
                 station.address(),

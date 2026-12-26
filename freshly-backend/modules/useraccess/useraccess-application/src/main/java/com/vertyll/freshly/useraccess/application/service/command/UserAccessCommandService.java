@@ -46,27 +46,37 @@ public class UserAccessCommandService implements UserAccessCommandUseCase {
     }
 
     @Override
-    public void activateUser(UUID userId, @Nullable Long expectedVersion) {
+    public UserResponse activateUser(UUID userId, @Nullable Long expectedVersion) {
         SystemUser user = require(userId);
         guardVersion(user, expectedVersion);
+
+        if (user.isActive()) {
+            return UserResponse.from(user);
+        }
 
         user.activate();
         directory.setEnabled(userId, true);
-        users.save(user);
+        SystemUser saved = users.save(user);
 
         logger.info("User {} activated", userId);
+        return UserResponse.from(saved);
     }
 
     @Override
-    public void deactivateUser(UUID userId, UUID actorId, @Nullable Long expectedVersion) {
+    public UserResponse deactivateUser(UUID userId, UUID actorId, @Nullable Long expectedVersion) {
         SystemUser user = require(userId);
         guardVersion(user, expectedVersion);
 
+        if (!user.isActive()) {
+            return UserResponse.from(user);
+        }
+
         user.deactivateBy(actorId);
         directory.setEnabled(userId, false);
-        users.save(user);
+        SystemUser saved = users.save(user);
 
         logger.info("User {} deactivated by {}", userId, actorId);
+        return UserResponse.from(saved);
     }
 
     @Override

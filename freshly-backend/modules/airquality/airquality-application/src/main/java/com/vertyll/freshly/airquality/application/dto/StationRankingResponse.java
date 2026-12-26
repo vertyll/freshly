@@ -13,14 +13,18 @@ public record StationRankingResponse(
     int measurementCount
 ) {
 
-    public record RankedStation(int id, String name, @Nullable String city) {
+    public record RankedStation(String id, String name, @Nullable String city) {
     }
 
     public static StationRankingResponse from(StationRanking ranking) {
         AirQualityLevel level = ranking.dominantQualityLevel();
         return new StationRankingResponse(
             ranking.rank(),
-            new RankedStation(ranking.station().id(), ranking.station().name(), ranking.station().city()),
+            new RankedStation(
+                String.valueOf(ranking.station().id()),
+                ranking.station().name(),
+                ranking.station().city()
+            ),
             ranking.averageScore(),
             level == null ? null : level.name(),
             ranking.measurementCount()

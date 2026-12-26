@@ -20,6 +20,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
@@ -56,6 +57,7 @@ public class GlobalExceptionHandler {
     private static final String UNREADABLE_BODY = "validation.unreadableBody";
     private static final String VALIDATION_INVALID = "validation.invalid";
     private static final String TYPE_MISMATCH = "validation.typeMismatch";
+    private static final String NOT_FOUND = "error.common.notFound";
     private static final String CONCURRENT_MODIFICATION = "error.common.concurrentModification";
     private static final String ALREADY_EXISTS = "error.common.alreadyExists";
     private static final String UPLOAD_TOO_LARGE = "error.common.uploadTooLarge";
@@ -125,7 +127,7 @@ public class GlobalExceptionHandler {
                 params = Map.of();
             }
 
-            fields.add(new FieldViolation(error.getField(), code, params));
+            fields.add(new FieldViolation(FieldNames.onTheWire(error.getField()), code, params));
         }
 
         log.debug("Validation rejected {} field(s)", fields.size());
@@ -141,16 +143,26 @@ public class GlobalExceptionHandler {
             String code = ConstraintCodes.codeOf(violation);
             Map<String, Object> params = ConstraintCodes.paramsOf(violation);
 
-            fields.add(new FieldViolation(lastNode(violation), code, params));
+            fields.add(new FieldViolation(FieldNames.onTheWire(lastNode(violation)), code, params));
         }
 
         log.debug("Constraint violation on {} field(s)", fields.size());
         return validationProblem(fields, request);
     }
 
+    /**
+     * A value of the wrong type.
+     *
+     * <p>
+     * In the path it is an identifier that is none, so it leads to nothing and answers 404,
+     * as the identifier of a resource that does not exist would.
+     */
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ProblemDetail handleTypeMismatch(MethodArgumentTypeMismatchException exception, WebRequest request) {
         log.debug("Unparseable request parameter '{}'", exception.getName());
+        if (exception.getParameter().hasParameterAnnotation(PathVariable.class)) {
+            return problem(HttpStatus.NOT_FOUND, NOT_FOUND, request, Map.of());
+        }
 
         Map<String, Object> params = Map.of("parameter", exception.getName());
         return validationProblem(List.of(new FieldViolation(exception.getName(), TYPE_MISMATCH, params)), request);

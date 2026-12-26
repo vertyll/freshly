@@ -73,6 +73,10 @@ public class PlatformTranslationCatalogue implements TranslationCatalogue {
                 "Ktoś zmienił to w tej samej chwili. Odśwież i spróbuj ponownie."
             )
         );
+        defaults.put(
+            "error.common.notFound",
+            Map.of("en", "There is nothing at this address.", "pl", "Pod tym adresem nic nie ma.")
+        );
         defaults.put("error.common.alreadyExists", Map.of("en", "That already exists.", "pl", "To już istnieje."));
         defaults.put(
             "error.common.uploadTooLarge",

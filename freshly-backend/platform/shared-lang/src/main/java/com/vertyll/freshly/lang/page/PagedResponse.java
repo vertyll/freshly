@@ -45,13 +45,13 @@ public record PagedResponse<T>(List<T> items, PaginationMeta pagination) {
     }
 
     public static <T> PagedResponse<T> of(List<T> items, PageRequest request, long total) {
-        return new PagedResponse<>(items, PaginationMeta.of(request, total));
+        return new PagedResponse<>(items, new PaginationMeta(total, request.offset(), request.limit()));
     }
 
     public static <T> PagedResponse<T> from(PageResult<T> result) {
         return new PagedResponse<>(
             result.content(),
-            PaginationMeta.of(result.page(), result.size(), result.totalElements())
+            new PaginationMeta(result.totalElements(), result.offset(), result.limit())
         );
     }
 

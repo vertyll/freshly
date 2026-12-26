@@ -152,6 +152,18 @@ class UserAccessCommandServiceTest {
         }
 
         @Test
+        @DisplayName("changes nothing for a user who already is what is asked for")
+        void repeatedChangeIsNone() {
+            users.seed(SystemUser.create(USER, false, ROLES));
+            int before = users.saveCount();
+
+            assertThat(service.deactivateUser(USER, ADMIN, null).active()).isFalse();
+
+            assertThat(users.saveCount()).isEqualTo(before);
+            assertThat(directory.enabledOf(USER)).isNull();
+        }
+
+        @Test
         @DisplayName("a refused deactivation leaves the identity provider untouched")
         void refusalDoesNotDisable() {
             users.seed(SystemUser.create(ADMIN, true, ROLES));

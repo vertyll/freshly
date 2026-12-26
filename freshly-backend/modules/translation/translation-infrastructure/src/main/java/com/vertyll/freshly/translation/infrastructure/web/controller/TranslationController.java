@@ -19,7 +19,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.vertyll.freshly.lang.page.ListResponse;
-import com.vertyll.freshly.lang.page.PageRequest;
 import com.vertyll.freshly.lang.page.PagedResponse;
 import com.vertyll.freshly.translation.application.dto.TranslationBundle;
 import com.vertyll.freshly.translation.application.dto.TranslationEntry;
@@ -32,17 +31,17 @@ import com.vertyll.freshly.translation.infrastructure.resolver.CachedTranslation
 import com.vertyll.freshly.translation.infrastructure.web.dto.CatalogueResponseDto;
 import com.vertyll.freshly.translation.infrastructure.web.dto.OverrideTranslationRequestDto;
 import com.vertyll.freshly.web.http.ETagUtil;
+import com.vertyll.freshly.web.http.PageQuery;
 import com.vertyll.freshly.web.security.PublicEndpoint;
 import com.vertyll.freshly.web.security.RequirePermission;
 
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/api/translations")
+@RequestMapping("/translations")
 @RequiredArgsConstructor
 public class TranslationController {
-    private static final String DEFAULT_PAGE = "0";
-    private static final String DEFAULT_SIZE = "50";
+    private static final int USUAL_LIMIT = 50;
 
     /**
      * Two letters and nothing else, so that the public address does not match the protected ones
@@ -75,12 +74,11 @@ public class TranslationController {
     @GetMapping
     @RequirePermission(TranslationPermission.Values.TRANSLATIONS_READ)
     public PagedResponse<TranslationEntry> list(
-        @RequestParam(required = false) @Nullable String search,
+        @RequestParam(required = false) @Nullable String q,
         @RequestParam(required = false) @Nullable TranslationStatus status,
-        @RequestParam(defaultValue = DEFAULT_PAGE) int page,
-        @RequestParam(defaultValue = DEFAULT_SIZE) int size
+        @Valid PageQuery page
     ) {
-        return queries.list(search, status, new PageRequest(page, size));
+        return queries.list(q, status, page.toPageRequest(USUAL_LIMIT));
     }
 
     @GetMapping("/orphans")

@@ -9,24 +9,27 @@ package com.vertyll.freshly.lang.page;
  * adapter. Accepting Spring's {@code Pageable} inside the hexagon would put the
  * whole framework on the application layer's classpath in order to express two
  * integers.
+ *
+ * @param offset how many entries to skip
+ * @param limit how many entries to give at most
  */
-public record PageRequest(int page, int size) {
+public record PageRequest(int offset, int limit) {
 
-    private static final int MAX_SIZE = 200;
+    public static final int MAX_LIMIT = 100;
 
-    private static final String PAGE_NEGATIVE = "Page index must not be negative";
-    private static final String SIZE_NOT_POSITIVE = "Page size must be positive";
-    private static final String SIZE_TOO_LARGE = "Page size must not exceed " + MAX_SIZE;
+    private static final String OFFSET_NEGATIVE = "Offset must not be negative";
+    private static final String LIMIT_NOT_POSITIVE = "Limit must be positive";
+    private static final String LIMIT_TOO_LARGE = "Limit must not exceed " + MAX_LIMIT;
 
     public PageRequest {
-        if (page < 0) {
-            throw new IllegalArgumentException(PAGE_NEGATIVE);
+        if (offset < 0) {
+            throw new IllegalArgumentException(OFFSET_NEGATIVE);
         }
-        if (size <= 0) {
-            throw new IllegalArgumentException(SIZE_NOT_POSITIVE);
+        if (limit <= 0) {
+            throw new IllegalArgumentException(LIMIT_NOT_POSITIVE);
         }
-        if (size > MAX_SIZE) {
-            throw new IllegalArgumentException(SIZE_TOO_LARGE);
+        if (limit > MAX_LIMIT) {
+            throw new IllegalArgumentException(LIMIT_TOO_LARGE);
         }
     }
 }

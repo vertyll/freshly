@@ -32,7 +32,7 @@ public record MeasurementResponse(
         AirQualityLevel overall = measurement.overallLevel();
 
         return new MeasurementResponse(
-            new StationReference(measurement.stationId(), measurement.stationName()),
+            new StationReference(String.valueOf(measurement.stationId()), measurement.stationName()),
             measurement.measuredAt(),
             overall == null ? null : overall.name(),
             levels,

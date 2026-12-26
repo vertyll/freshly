@@ -1,0 +1,161 @@
+package com.vertyll.freshly;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+
+import com.vertyll.freshly.useraccess.application.port.outbound.RoleDirectoryPort;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/** The shape every endpoint keeps to, shown on the users: names, identifiers, pages, changes and refusals. */
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+@Import(TestcontainersConfiguration.class)
+class UsersApiTest {
+    private static final String ADMINISTRATOR = "administrator";
+    private static final String READER = "reader";
+    private static final String MERGE_PATCH = "application/merge-patch+json";
+
+    @Autowired
+    private MockMvcTester mvc;
+
+    @MockitoBean
+    private JwtDecoder jwtDecoder;
+
+    @MockitoBean
+    private RoleDirectoryPort directory;
+
+    @BeforeEach
+    void keycloakIssuedTokens() {
+        when(jwtDecoder.decode(ADMINISTRATOR)).thenReturn(token(ADMINISTRATOR, "ADMIN"));
+        when(jwtDecoder.decode(READER)).thenReturn(token(READER, "USER"));
+    }
+
+    @Test
+    void aCreatedUserIsNamedRelativeToTheRequest() {
+        UUID user = UUID.randomUUID();
+
+        MvcTestResult created = create(user);
+
+        assertThat(created).hasStatus(HttpStatus.CREATED).hasHeader("Location", "users/" + user);
+        assertThat(created).bodyJson().extractingPath("$.keycloak_user_id").isEqualTo(user.toString());
+    }
+
+    @Test
+    void aPatchChangesWhetherTheUserIsActive() {
+        UUID user = UUID.randomUUID();
+        create(user);
+
+        assertThat(patch(user.toString(), ADMINISTRATOR, "{\"active\": false}")).hasStatusOk()
+            .bodyJson()
+            .extractingPath("$.active")
+            .isEqualTo(false);
+        verify(directory).setEnabled(user, false);
+    }
+
+    @Test
+    void aPatchNeedsThePermissionOfTheChangeItAsksFor() {
+        UUID user = UUID.randomUUID();
+        create(user);
+
+        assertThat(patch(user.toString(), READER, "{\"active\": false}")).hasStatus(HttpStatus.FORBIDDEN);
+        verify(directory, never()).setEnabled(any(), anyBoolean());
+    }
+
+    @Test
+    void anIdentifierThatIsNoneLeadsToNothing() {
+        assertThat(get("/users/nobody")).hasStatus(HttpStatus.NOT_FOUND)
+            .bodyJson()
+            .extractingPath("$.code")
+            .isEqualTo("error.common.notFound");
+    }
+
+    @Test
+    void aPageBeginsAtTheOffset() {
+        create(UUID.randomUUID());
+
+        assertThat(get("/users?offset=1&limit=1")).hasStatusOk()
+            .bodyJson()
+            .hasPathSatisfying("$.pagination.offset", offset -> assertThat(offset).isEqualTo(1))
+            .hasPathSatisfying("$.pagination.limit", limit -> assertThat(limit).isEqualTo(1))
+            .hasPathSatisfying("$.pagination.total", total -> assertThat(total).isNotEqualTo(0));
+    }
+
+    @Test
+    void aLimitOutOfRangeIsARejectedField() {
+        assertThat(get("/users?limit=101")).hasStatus(HttpStatus.BAD_REQUEST)
+            .bodyJson()
+            .extractingPath("$.fields[0].field")
+            .isEqualTo("limit");
+    }
+
+    @Test
+    void aRejectedFieldIsNamedAsTheClientSentIt() {
+        assertThat(
+            mvc.post()
+                .uri("/users")
+                .header("Authorization", "Bearer " + ADMINISTRATOR)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"active\": true, \"roles\": [\"USER\"]}")
+        ).hasStatus(HttpStatus.BAD_REQUEST)
+            .bodyJson()
+            .extractingPath("$.fields[0].field")
+            .isEqualTo("keycloak_user_id");
+    }
+
+    private MvcTestResult create(UUID user) {
+        return mvc.post()
+            .uri("/users")
+            .header("Authorization", "Bearer " + ADMINISTRATOR)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"keycloak_user_id\": \"%s\", \"active\": true, \"roles\": [\"USER\"]}".formatted(user))
+            .exchange();
+    }
+
+    private MvcTestResult patch(String user, String token, String body) {
+        return mvc.patch()
+            .uri("/users/" + user)
+            .header("Authorization", "Bearer " + token)
+            .contentType(MERGE_PATCH)
+            .content(body)
+            .exchange();
+    }
+
+    private MvcTestResult get(String uri) {
+        return mvc.get().uri(uri).header("Authorization", "Bearer " + ADMINISTRATOR).exchange();
+    }
+
+    private static Jwt token(String value, String role) {
+        Instant now = Instant.now();
+        return Jwt.withTokenValue(value)
+            .header("alg", "none")
+            .subject(UUID.randomUUID().toString())
+            .issuedAt(now)
+            .expiresAt(now.plusSeconds(300))
+            .claim("realm_access", Map.of("roles", List.of(role)))
+            .build();
+    }
+}

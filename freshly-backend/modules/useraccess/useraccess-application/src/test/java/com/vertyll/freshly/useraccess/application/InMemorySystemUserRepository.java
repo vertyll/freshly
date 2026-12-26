@@ -42,10 +42,10 @@ public class InMemorySystemUserRepository implements SystemUserRepository {
     @Override
     public PageResult<SystemUser> findAll(PageRequest pageRequest) {
         List<SystemUser> all = findAll();
-        int from = Math.min(pageRequest.page() * pageRequest.size(), all.size());
-        int to = Math.min(from + pageRequest.size(), all.size());
+        int from = Math.min(pageRequest.offset(), all.size());
+        int to = Math.min(from + pageRequest.limit(), all.size());
 
-        return new PageResult<>(all.subList(from, to), pageRequest.page(), pageRequest.size(), all.size());
+        return new PageResult<>(all.subList(from, to), pageRequest.offset(), pageRequest.limit(), all.size());
     }
 
     @Override

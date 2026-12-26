@@ -10,24 +10,9 @@ package com.vertyll.freshly.lang.page;
  * {@code items} and {@code pagination} as siblings, that question does not arise, and a
  * metadata field added later cannot collide with anything.
  *
- * @param hasMore whether asking for the next page would return anything
+ * @param total how many entries there are in all
+ * @param offset how many of them were skipped
+ * @param limit how many were asked for at most
  */
-public record PaginationMeta(long total, int page, int pageSize, int totalPages, boolean hasMore) {
-
-    public static PaginationMeta of(PageRequest request, long total) {
-        return of(request.page(), request.size(), total);
-    }
-
-    /**
-     * The one place {@code totalPages} and {@code hasMore} are derived.
-     *
-     * <p>
-     * {@link PagedResponse} builds its metadata from a {@code PageResult} rather than a
-     * {@code PageRequest}, and restating the arithmetic there would mean two definitions
-     * of "is there a next page" that the compiler cannot hold together.
-     */
-    public static PaginationMeta of(int page, int size, long total) {
-        int totalPages = size <= 0 ? 0 : (int) Math.ceilDiv(total, size);
-        return new PaginationMeta(total, page, size, totalPages, page + 1 < totalPages);
-    }
+public record PaginationMeta(long total, int offset, int limit) {
 }

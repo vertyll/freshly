@@ -3,6 +3,8 @@ spring:
     name: freshly-backend
   profiles:
     default: local
+  jackson:
+    property-naming-strategy: SNAKE_CASE
   mvc:
     problemdetails:
       enabled: true

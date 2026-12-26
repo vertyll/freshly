@@ -67,7 +67,7 @@ class AirQualityQueryServiceTest {
     void theCurrentAirIsTheLatestMeasurement() {
         MeasurementResponse current = service.currentFor(STATION.id());
 
-        assertThat(current.station()).isEqualTo(new StationReference(STATION.id(), STATION.name()));
+        assertThat(current.station()).isEqualTo(new StationReference(String.valueOf(STATION.id()), STATION.name()));
         assertThat(current.overallLevel()).isEqualTo("GOOD");
         assertThat(current.indexLevels()).containsEntry("PM10", "GOOD");
         assertThat(current.readings()).containsEntry("PM10", 12.5);
@@ -119,8 +119,9 @@ class AirQualityQueryServiceTest {
     void theRankingNamesEachStation() {
         List<StationRankingResponse> ranking = service.ranking(WINDOW, RankingLimit.of(5));
 
-        assertThat(ranking)
-            .containsExactly(new StationRankingResponse(1, new RankedStation(1, "Kraków", "Kraków"), 12.5, "GOOD", 3));
+        assertThat(ranking).containsExactly(
+            new StationRankingResponse(1, new RankedStation("1", "Kraków", "Kraków"), 12.5, "GOOD", 3)
+        );
     }
 
     @Test
@@ -136,7 +137,7 @@ class AirQualityQueryServiceTest {
     void nearbyStationsComeFromTheCatalogue() {
         List<NearbyStationResponse> nearby = service.stationsNear(new Coordinates(50.0, 20.0), new SearchRadius(10.0));
 
-        assertThat(nearby).extracting(nearest -> nearest.station().id()).containsExactly(STATION.id());
+        assertThat(nearby).extracting(nearest -> nearest.station().id()).containsExactly(String.valueOf(STATION.id()));
     }
 
     private static final class History implements AirQualityHistoryRepository {
@@ -157,7 +158,7 @@ class AirQualityQueryServiceTest {
 
         @Override
         public PageResult<AirQualityMeasurement> findByStation(int stationId, AnalysisWindow window, PageRequest page) {
-            return new PageResult<>(List.of(MEASUREMENT), page.page(), page.size(), 1);
+            return new PageResult<>(List.of(MEASUREMENT), page.offset(), page.limit(), 1);
         }
 
         @Override

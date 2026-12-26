@@ -8,8 +8,8 @@ import jakarta.validation.constraints.NotNull;
 
 import com.vertyll.freshly.useraccess.application.command.CreateUserCommand;
 
-public record CreateUserRequestDto(@NotNull UUID keycloakUserId, boolean isActive, @NotEmpty Set<String> roles) {
+public record CreateUserRequestDto(@NotNull UUID keycloakUserId, boolean active, @NotEmpty Set<String> roles) {
     public CreateUserCommand toCommand() {
-        return new CreateUserCommand(keycloakUserId, isActive, roles);
+        return new CreateUserCommand(keycloakUserId, active, roles);
     }
 }

@@ -18,6 +18,7 @@ import com.vertyll.freshly.airquality.domain.model.Pollutant;
 import com.vertyll.freshly.airquality.domain.repository.AirQualityHistoryRepository;
 import com.vertyll.freshly.airquality.infrastructure.persistence.document.AirQualityMeasurementDocument;
 import com.vertyll.freshly.airquality.infrastructure.persistence.repository.SpringDataAirQualityRepository;
+import com.vertyll.freshly.infra.mongo.OffsetPageRequest;
 import com.vertyll.freshly.lang.page.PageRequest;
 import com.vertyll.freshly.lang.page.PageResult;
 
@@ -55,13 +56,13 @@ public class AirQualityHistoryPersistenceAdapter implements AirQualityHistoryRep
             stationId,
             window.from(),
             window.to(),
-            org.springframework.data.domain.PageRequest.of(page.page(), page.size(), NEWEST_FIRST)
+            OffsetPageRequest.of(page, NEWEST_FIRST)
         );
 
         return new PageResult<>(
             found.getContent().stream().map(AirQualityHistoryPersistenceAdapter::toDomain).toList(),
-            page.page(),
-            page.size(),
+            page.offset(),
+            page.limit(),
             found.getTotalElements()
         );
     }

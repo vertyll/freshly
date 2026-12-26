@@ -1,12 +1,11 @@
 package com.vertyll.freshly.airquality.infrastructure.web.controller;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -28,20 +27,19 @@ import com.vertyll.freshly.airquality.domain.model.Coordinates;
 import com.vertyll.freshly.airquality.domain.model.RankingLimit;
 import com.vertyll.freshly.airquality.domain.model.SearchRadius;
 import com.vertyll.freshly.lang.page.ListResponse;
-import com.vertyll.freshly.lang.page.PageRequest;
 import com.vertyll.freshly.lang.page.PagedResponse;
+import com.vertyll.freshly.web.http.PageQuery;
 import com.vertyll.freshly.web.security.PublicEndpoint;
 import com.vertyll.freshly.web.security.RequirePermission;
 
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/api/air-quality")
+@RequestMapping("/air-quality")
 @RequiredArgsConstructor
 @Validated
 public class AirQualityController {
-    private static final String DEFAULT_PAGE = "0";
-    private static final String DEFAULT_SIZE = "50";
+    private static final int USUAL_LIMIT = 50;
     private static final String DEFAULT_DAYS = "7";
     private static final String PUBLIC_DATA = "government public-health data";
     private static final String DEFAULT_RADIUS = "10";
@@ -61,12 +59,11 @@ public class AirQualityController {
     public PagedResponse<MeasurementResponse> history(
         @PathVariable int stationId,
         @RequestParam(defaultValue = DEFAULT_DAYS) @Min(1) @Max(90) int days,
-        @RequestParam(defaultValue = DEFAULT_PAGE) int page,
-        @RequestParam(defaultValue = DEFAULT_SIZE) int size
+        @Valid PageQuery page
     ) {
         AnalysisWindow window = AnalysisWindow.ofDaysStrict(days);
 
-        return queries.historyFor(stationId, window, new PageRequest(page, size));
+        return queries.historyFor(stationId, window, page.toPageRequest(USUAL_LIMIT));
     }
 
     @GetMapping("/stations/{stationId}/statistics")
@@ -92,20 +89,20 @@ public class AirQualityController {
     public ListResponse<NearbyStationResponse> nearby(
         @RequestParam double latitude,
         @RequestParam double longitude,
-        @RequestParam(defaultValue = DEFAULT_RADIUS) @DecimalMin("" + SearchRadius.MIN_KM) @DecimalMax(
-            "" + SearchRadius.MAX_KM
-        ) double radiusKm
+        @RequestParam(name = "radius_km", defaultValue = DEFAULT_RADIUS) @DecimalMin(
+            "" + SearchRadius.MIN_KM
+        ) @DecimalMax("" + SearchRadius.MAX_KM) double radiusKm
     ) {
         return ListResponse.of(queries.stationsNear(new Coordinates(latitude, longitude), SearchRadius.of(radiusKm)));
     }
 
-    @PostMapping("/sync")
+    @PostMapping("/synchronizations")
     @RequirePermission(AirQualityPermission.Values.AIRQUALITY_SYNC)
-    public ResponseEntity<SyncReport> triggerSync() {
-        return ResponseEntity.status(HttpStatus.ACCEPTED).body(sync.syncAll());
+    public SyncReport synchronize() {
+        return sync.syncAll();
     }
 
-    @PostMapping("/purge")
+    @PostMapping("/purges")
     @RequirePermission(AirQualityPermission.Values.AIRQUALITY_PURGE)
     public PurgeReport purge() {
         return new PurgeReport(sync.purgeExpired());

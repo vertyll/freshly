@@ -153,7 +153,7 @@ through Spring MVC.
 
 | Type            | Layer              | Holds                                         |
 |-----------------|--------------------|-----------------------------------------------|
-| `PageRequest`   | crosses everything | the request: page index and size              |
+| `PageRequest`   | crosses everything | the request: offset and limit                 |
 | `PageResult`    | repository ports   | domain models, in whatever shape paging needs |
 | `PagedResponse` | query use cases    | response DTOs, in the shape the API promises  |
 
@@ -202,7 +202,7 @@ Every refusal answers as an **RFC 9457 problem document** (`application/problem+
   "type":     "urn:freshly:error:error.useraccess.userNotFound",
   "title":    "Not Found",
   "status":   404,
-  "instance": "/api/users/7d1c9a52-3a43-4c34-9a8f-2f5d7c6f1b10",
+  "instance": "/users/7d1c9a52-3a43-4c34-9a8f-2f5d7c6f1b10",
   "code":     "error.useraccess.userNotFound"
 }
 ```
@@ -211,9 +211,18 @@ Every refusal answers as an **RFC 9457 problem document** (`application/problem+
 URI, and the client translates it. Validation failures add a `fields` member, and a
 `DomainException` carrying interpolation arguments adds `params`.
 
-A page is `{ items, pagination: { total, page, pageSize, totalPages, hasMore } }` — the
-resources under `items` with nothing mixed in, and the query's own facts nested beside
-them.
+The endpoints keep to one shape:
+
+- The paths stand at the root, without a version or an `/api` prefix; the address the API is served at belongs to
+  the deployment.
+- Fields and parameters are in `snake_case`, which Jackson makes of the names in the code
+  (`spring.jackson.property-naming-strategy`), and the constants of an enumeration in `UPPER_SNAKE_CASE`.
+- An identifier is a string in JSON, whatever the domain keeps; a path whose identifier is none answers `404`.
+- `PUT` takes the whole resource and `PATCH` a JSON Merge Patch, `application/merge-patch+json`.
+- What `POST` creates is named in `Location`, relative to the request.
+- A page is `{ items, pagination: { total, offset, limit } }` — the resources under `items` with nothing mixed in,
+  and the query's own facts nested beside them. `?offset=` says how many entries to skip and `?limit=` how many to
+  give, up to 100, which `PageQuery` in `shared-web` checks.
 
 Successes are otherwise the resource itself — no envelope. An envelope around a success
 duplicates the status line and the `Date` header, and leaves the API answering in two shapes

@@ -46,7 +46,7 @@ public record StatisticsResponse(
         statistics.levelDistribution().forEach((level, count) -> distribution.put(level.name(), count));
 
         return new StatisticsResponse(
-            new StationReference(statistics.stationId(), statistics.stationName()),
+            new StationReference(String.valueOf(statistics.stationId()), statistics.stationName()),
             new Period(statistics.window().from(), statistics.window().to()),
             statistics.measurementCount(),
             statistics.dominantLevel().map(Enum::name).orElse(null),

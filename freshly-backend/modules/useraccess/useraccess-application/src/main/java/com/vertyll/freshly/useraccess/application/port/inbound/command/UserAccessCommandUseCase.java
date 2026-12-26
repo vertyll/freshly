@@ -11,9 +11,9 @@ import com.vertyll.freshly.useraccess.application.dto.UserResponse;
 public interface UserAccessCommandUseCase {
     UserResponse createUser(CreateUserCommand command);
 
-    void activateUser(UUID userId, @Nullable Long expectedVersion);
+    UserResponse activateUser(UUID userId, @Nullable Long expectedVersion);
 
-    void deactivateUser(UUID userId, UUID actorId, @Nullable Long expectedVersion);
+    UserResponse deactivateUser(UUID userId, UUID actorId, @Nullable Long expectedVersion);
 
     UserResponse replaceUserRoles(ReplaceUserRolesCommand command);
 }

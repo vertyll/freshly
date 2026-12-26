@@ -64,9 +64,8 @@ public class TranslationQueryService implements TranslationQueryUseCase {
             .filter(key -> key.key().toLowerCase(Locale.ROOT).contains(needle) || key.context().contains(needle))
             .filter(key -> status == null || key.isIn(status, SupportedLanguage.tags()))
             .toList();
-        List<TranslationKey> page =
-                found.stream().skip((long) pageRequest.page() * pageRequest.size()).limit(pageRequest.size()).toList();
-        return PagedResponse.from(new PageResult<>(page, pageRequest.page(), pageRequest.size(), found.size()))
+        List<TranslationKey> page = found.stream().skip(pageRequest.offset()).limit(pageRequest.limit()).toList();
+        return PagedResponse.from(new PageResult<>(page, pageRequest.offset(), pageRequest.limit(), found.size()))
             .map(this::toEntry);
     }
 

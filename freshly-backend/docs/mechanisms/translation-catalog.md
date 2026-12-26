@@ -17,10 +17,10 @@ a separate layer on top. There are no properties files.
 
 ## The two layers
 
-|             | Source                                                             | Overwritten at start-up |
-|-------------|--------------------------------------------------------------------|-------------------------|
-| `defaults`  | the owning module's `TranslationCatalogue`, in code                | **yes, always**         |
-| `overrides` | an administrator, through `PUT /api/translations/{key}/{language}` | **never**               |
+|             | Source                                                         | Overwritten at start-up |
+|-------------|----------------------------------------------------------------|-------------------------|
+| `defaults`  | the owning module's `TranslationCatalogue`, in code            | **yes, always**         |
+| `overrides` | an administrator, through `PUT /translations/{key}/{language}` | **never**               |
 
 Resolution is `override → default`, and the client shows the key itself when there is neither. A missing text shows
 as its key on purpose: `error.user.notFound` on a screen says
@@ -49,16 +49,16 @@ reaches everyone who has not overridden that key.
 An override records the default it was written against.
 
 When the module later changes that default, the override keeps winning — it must, or the edit was pointless — but `GET
-/api/translations?status=STALE` lists every override whose source has since changed, each with the default it was
-written against in `overriddenDefault`. Without it, an override written against "Delete account" keeps serving after the
-source becomes "Deactivate account", and the two say different things with nobody the wiser.
+/translations?status=STALE` lists every override whose source has since changed, each with the default it was written
+against in `overridden_default`. Without it, an override written against "Delete account" keeps serving after the source
+becomes "Deactivate account", and the two say different things with nobody the wiser.
 
 An administrator who still wants the override saves the same text again, which is then written against the new default;
 one who wants the new default clears the override. An override equal to its default is none, and a text filled in where
 the language had no default goes stale once the module declares one.
 
-An entry gives its `translations`, one for each language: the `text` readers get, the `defaultText`, whether it is
-`customized`, the `overriddenDefault` of a stale one, and in `override` who worded it and when. A text there is none of
+An entry gives its `translations`, one for each language: the `text` readers get, the `default_text`, whether it is
+`customized`, the `overridden_default` of a stale one, and in `override` who worded it and when. A text there is none of
 is empty.
 
 `status` also takes `MISSING`, the keys without a text in some language, and `OVERRIDDEN`.
@@ -137,7 +137,7 @@ Renaming, retiring or moving a key between modules is a migration: [Translation 
 ## Keys nobody declares any more
 
 After every catalog has registered, whatever is stored and was not declared is marked an
-orphan, and `GET /api/translations/orphans` lists it in `items`.
+orphan, and `GET /translations/orphans` lists it in `items`.
 
 Marked, not deleted: the defaults are gone but somebody's override may not be, and deleting
 it would throw away work to save a row. Retiring a key is a deliberate act — that is what

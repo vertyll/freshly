@@ -7,7 +7,9 @@ import jakarta.validation.Valid;
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -19,40 +21,44 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.vertyll.freshly.lang.page.PageRequest;
+import com.vertyll.freshly.authz.CallerRoles;
+import com.vertyll.freshly.authz.PermissionEvaluator;
 import com.vertyll.freshly.lang.page.PagedResponse;
 import com.vertyll.freshly.useraccess.application.dto.UserResponse;
 import com.vertyll.freshly.useraccess.application.port.inbound.command.UserAccessCommandUseCase;
 import com.vertyll.freshly.useraccess.application.port.inbound.query.UserAccessQueryUseCase;
 import com.vertyll.freshly.useraccess.application.security.UserAccessPermission;
 import com.vertyll.freshly.useraccess.infrastructure.web.dto.CreateUserRequestDto;
+import com.vertyll.freshly.useraccess.infrastructure.web.dto.UpdateUserRequestDto;
 import com.vertyll.freshly.useraccess.infrastructure.web.dto.UpdateUserRolesRequestDto;
 import com.vertyll.freshly.web.http.ETagUtil;
+import com.vertyll.freshly.web.http.PageQuery;
+import com.vertyll.freshly.web.security.RequireAnyPermission;
 import com.vertyll.freshly.web.security.RequirePermission;
 
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/api/users")
+@RequestMapping("/users")
 @RequiredArgsConstructor
 public class UserController {
-    private static final String DEFAULT_PAGE = "0";
-    private static final String DEFAULT_SIZE = "20";
+    private static final int USUAL_LIMIT = 20;
+    private static final String MERGE_PATCH = "application/merge-patch+json";
 
     private static final String SUBJECT_CLAIM = "sub";
 
     private final UserAccessCommandUseCase commands;
     private final UserAccessQueryUseCase queries;
+    private final PermissionEvaluator permissions;
 
     @PostMapping
     @RequirePermission(UserAccessPermission.Values.USERS_CREATE)
     public ResponseEntity<UserResponse> createUser(@Valid @RequestBody CreateUserRequestDto request) {
         UserResponse body = commands.createUser(request.toCommand());
 
-        return ResponseEntity.created(URI.create("/api/users/" + body.keycloakUserId()))
+        return ResponseEntity.created(URI.create("users/" + body.keycloakUserId()))
             .eTag(ETagUtil.buildWeakETag(body.version()))
             .body(body);
     }
@@ -67,32 +73,40 @@ public class UserController {
 
     @GetMapping
     @RequirePermission(UserAccessPermission.Values.USERS_READ)
-    public PagedResponse<UserResponse> listUsers(
-        @RequestParam(defaultValue = DEFAULT_PAGE) int page,
-        @RequestParam(defaultValue = DEFAULT_SIZE) int size
-    ) {
-        return queries.listUsers(new PageRequest(page, size));
+    public PagedResponse<UserResponse> listUsers(@Valid PageQuery page) {
+        return queries.listUsers(page.toPageRequest(USUAL_LIMIT));
     }
 
-    @PatchMapping("/{userId}/activate")
-    @RequirePermission(UserAccessPermission.Values.USERS_ACTIVATE)
-    public ResponseEntity<Void> activateUser(
-        @PathVariable UUID userId,
-        @RequestHeader(value = HttpHeaders.IF_MATCH, required = false) @Nullable String ifMatch
-    ) {
-        commands.activateUser(userId, ETagUtil.parseVersion(ifMatch));
-        return ResponseEntity.noContent().build();
-    }
-
-    @PatchMapping("/{userId}/deactivate")
-    @RequirePermission(UserAccessPermission.Values.USERS_DEACTIVATE)
-    public ResponseEntity<Void> deactivateUser(
+    @PatchMapping(
+        path = "/{userId}",
+        consumes = {
+            MERGE_PATCH,
+            MediaType.APPLICATION_JSON_VALUE
+        }
+    )
+    @RequireAnyPermission(
+        {
+            UserAccessPermission.Values.USERS_ACTIVATE,
+            UserAccessPermission.Values.USERS_DEACTIVATE
+        }
+    )
+    public ResponseEntity<UserResponse> updateUser(
         @AuthenticationPrincipal Jwt jwt,
+        CallerRoles caller,
         @PathVariable UUID userId,
+        @Valid @RequestBody UpdateUserRequestDto request,
         @RequestHeader(value = HttpHeaders.IF_MATCH, required = false) @Nullable String ifMatch
     ) {
-        commands.deactivateUser(userId, callerId(jwt), ETagUtil.parseVersion(ifMatch));
-        return ResponseEntity.noContent().build();
+        boolean active = request.active();
+        requirePermission(
+            caller,
+            active ? UserAccessPermission.Values.USERS_ACTIVATE : UserAccessPermission.Values.USERS_DEACTIVATE
+        );
+
+        Long expectedVersion = ETagUtil.parseVersion(ifMatch);
+        UserResponse body = active ? commands.activateUser(userId, expectedVersion)
+                : commands.deactivateUser(userId, callerId(jwt), expectedVersion);
+        return ResponseEntity.ok().eTag(ETagUtil.buildWeakETag(body.version())).body(body);
     }
 
     @PutMapping("/{userId}/roles")
@@ -105,6 +119,13 @@ public class UserController {
         UserResponse body = commands.replaceUserRoles(request.toCommand(userId, ETagUtil.parseVersion(ifMatch)));
 
         return ResponseEntity.ok().eTag(ETagUtil.buildWeakETag(body.version())).body(body);
+    }
+
+    /** The two changes have a permission each, and only the body says which one is asked for. */
+    private void requirePermission(CallerRoles caller, String permission) {
+        if (!permissions.permits(caller, permission)) {
+            throw new AccessDeniedException("The change requires " + permission);
+        }
     }
 
     private static UUID callerId(Jwt jwt) {

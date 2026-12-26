@@ -56,7 +56,7 @@ not have to supply a ranking algorithm.
 ### Reads are public, and say so
 
 Government public-health data. An endpoint left simply unguarded looks identical to an
-oversight; `@PublicEndpoint` states the decision. Only `sync` and `purge` carry
+oversight; `@PublicEndpoint` states the decision. Only `synchronizations` and `purges` carry
 permissions.
 
 ## Mechanisms

@@ -43,7 +43,7 @@ class LocalCsrfCookieTest {
         List<String> cookies;
         try (HttpClient http = HttpClient.newHttpClient()) {
             HttpResponse<Void> response = http.send(
-                HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/auth/session")).build(),
+                HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/auth/session")).build(),
                 HttpResponse.BodyHandlers.discarding()
             );
             cookies = response.headers().allValues("Set-Cookie");

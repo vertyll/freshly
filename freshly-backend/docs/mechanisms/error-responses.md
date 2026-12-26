@@ -8,7 +8,7 @@ Left to Hibernate Validator, a rejected field answers with its default message â
 store so nobody can edit it, and unbranchable without matching prose against it. Half the API
 would return keys and half sentences.
 
-Each rejected field carries a key instead:
+Each rejected field carries a key instead, and is named as the client sent it, in `snake_case`:
 
 ```json
 {
@@ -23,7 +23,7 @@ Each rejected field carries a key instead:
 ```
 
 **The server sends no text.** The client holds the catalog of the reader's language already, from
-`GET /api/translations/{language}`, so it looks `code` up there and renders the ICU pattern with `params`. A refusal is
+`GET /translations/{language}`, so it looks `code` up there and renders the ICU pattern with `params`. A refusal is
 the same document in every language: it can be compared, cached and logged, and the wording an administrator changes
 reaches the reader without the error path reading the store. `detail`, optional in RFC 9457, is therefore left out.
 

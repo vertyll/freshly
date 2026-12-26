@@ -30,7 +30,7 @@ import org.springframework.http.ProblemDetail;
  *
  * <p>
  * There is no {@code detail}: the client translates {@code code} with the catalogue it already
- * holds, {@code GET /api/translations/{language}}, and interpolates {@code params}. The server
+ * holds, {@code GET /translations/{language}}, and interpolates {@code params}. The server
  * states what happened, and the reader's language is the client's concern.
  */
 public final class Problems {

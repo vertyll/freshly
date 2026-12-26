@@ -29,7 +29,7 @@ import com.vertyll.freshly.web.security.ScopedToCaller;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/api/permissions")
+@RequestMapping("/permissions")
 @RequiredArgsConstructor
 public class PermissionManagementController {
     private final PermissionQueryUseCase queries;

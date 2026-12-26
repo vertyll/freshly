@@ -20,20 +20,20 @@ import static java.util.Objects.requireNonNull;
  *
  * @param <T> a domain model
  */
-public record PageResult<T>(List<T> content, int page, int size, long totalElements) {
+public record PageResult<T>(List<T> content, int offset, int limit, long totalElements) {
     private static final String CONTENT_CANNOT_BE_NULL = "Content cannot be null";
-    private static final String PAGE_NEGATIVE = "Page index must not be negative";
-    private static final String SIZE_NOT_POSITIVE = "Page size must be positive";
+    private static final String OFFSET_NEGATIVE = "Offset must not be negative";
+    private static final String LIMIT_NOT_POSITIVE = "Limit must be positive";
     private static final String TOTAL_NEGATIVE = "Total elements must not be negative";
 
     public PageResult {
         content = List.copyOf(requireNonNull(content, CONTENT_CANNOT_BE_NULL));
 
-        if (page < 0) {
-            throw new IllegalArgumentException(PAGE_NEGATIVE);
+        if (offset < 0) {
+            throw new IllegalArgumentException(OFFSET_NEGATIVE);
         }
-        if (size <= 0) {
-            throw new IllegalArgumentException(SIZE_NOT_POSITIVE);
+        if (limit <= 0) {
+            throw new IllegalArgumentException(LIMIT_NOT_POSITIVE);
         }
         if (totalElements < 0) {
             throw new IllegalArgumentException(TOTAL_NEGATIVE);
@@ -41,11 +41,7 @@ public record PageResult<T>(List<T> content, int page, int size, long totalEleme
     }
 
     public static <T> PageResult<T> empty(PageRequest request) {
-        return new PageResult<>(List.of(), request.page(), request.size(), 0L);
-    }
-
-    public int totalPages() {
-        return (int) Math.ceilDiv(totalElements, size);
+        return new PageResult<>(List.of(), request.offset(), request.limit(), 0L);
     }
 
     /**
@@ -53,6 +49,6 @@ public record PageResult<T>(List<T> content, int page, int size, long totalEleme
      * page of domain models into a page of DTOs without restating the counts.
      */
     public <R> PageResult<R> map(Function<? super T, ? extends R> mapper) {
-        return new PageResult<>(content.stream().<R>map(mapper).toList(), page, size, totalElements);
+        return new PageResult<>(content.stream().<R>map(mapper).toList(), offset, limit, totalElements);
     }
 }

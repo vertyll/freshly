@@ -32,7 +32,7 @@ import com.vertyll.freshly.web.security.RequirePermission;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/api/translations")
+@RequestMapping("/translations")
 @RequiredArgsConstructor
 public class TranslationSpreadsheetController {
     private final TranslationExportUseCase exports;
@@ -56,7 +56,7 @@ public class TranslationSpreadsheetController {
             .body(file);
     }
 
-    @PostMapping(path = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PostMapping(path = "/imports", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @RequirePermission(TranslationPermission.Values.TRANSLATIONS_EDIT)
     public ImportResult importFile(@AuthenticationPrincipal Jwt jwt, @RequestParam("file") MultipartFile file) {
         List<String> languages = queries.supportedLanguages();

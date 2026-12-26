@@ -8,6 +8,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 
+import com.vertyll.freshly.infra.mongo.OffsetPageRequest;
 import com.vertyll.freshly.lang.page.PageRequest;
 import com.vertyll.freshly.lang.page.PageResult;
 import com.vertyll.freshly.useraccess.domain.model.SystemUser;
@@ -46,14 +47,12 @@ public class SystemUserPersistenceAdapter implements SystemUserRepository {
 
     @Override
     public PageResult<SystemUser> findAll(PageRequest pageRequest) {
-        Page<SystemUserDocument> page = repository.findAll(
-            org.springframework.data.domain.PageRequest.of(pageRequest.page(), pageRequest.size(), DEFAULT_SORT)
-        );
+        Page<SystemUserDocument> page = repository.findAll(OffsetPageRequest.of(pageRequest, DEFAULT_SORT));
 
         return new PageResult<>(
             page.getContent().stream().map(SystemUserPersistenceAdapter::toDomain).toList(),
-            pageRequest.page(),
-            pageRequest.size(),
+            pageRequest.offset(),
+            pageRequest.limit(),
             page.getTotalElements()
         );
     }
