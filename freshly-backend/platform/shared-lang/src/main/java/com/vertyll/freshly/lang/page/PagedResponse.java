@@ -3,6 +3,8 @@ package com.vertyll.freshly.lang.page;
 import java.util.List;
 import java.util.function.Function;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * A page of results as an <em>answer</em>, distinct from {@link PageResult}, which is what
  * a repository hands back.
@@ -37,26 +39,37 @@ import java.util.function.Function;
  * <p>
  * Collapsing them would mean the repository's convenience shape is also the shape every
  * client sees, so adding a field a query needs becomes an API change.
+ *
+ * <p>
+ * The cursors are written as whole addresses, which a client follows as they are.
+ *
+ * @param total how many entries the whole list has
+ * @param prev the page before this one, or {@code null} on the first
+ * @param next the page after this one, or {@code null} on the last
  */
-public record PagedResponse<T>(List<T> items, PaginationMeta pagination) {
-
+public record PagedResponse<T>(
+    List<T> items,
+    long total,
+    PageCursor self,
+    PageCursor first,
+    @Nullable PageCursor prev,
+    @Nullable PageCursor next,
+    PageCursor last
+) {
     public PagedResponse {
         items = List.copyOf(items);
-    }
-
-    public static <T> PagedResponse<T> of(List<T> items, PageRequest request, long total) {
-        return new PagedResponse<>(items, new PaginationMeta(total, request.offset(), request.limit()));
     }
 
     public static <T> PagedResponse<T> from(PageResult<T> result) {
         return new PagedResponse<>(
             result.content(),
-            new PaginationMeta(result.totalElements(), result.offset(), result.limit())
+            result.totalElements(),
+            result.self(),
+            PageCursor.FIRST,
+            result.prev(),
+            result.next(),
+            PageCursor.LAST
         );
-    }
-
-    public static <T> PagedResponse<T> empty(PageRequest request) {
-        return of(List.of(), request, 0L);
     }
 
     /**
@@ -68,6 +81,6 @@ public record PagedResponse<T>(List<T> items, PaginationMeta pagination) {
      * from the application's.
      */
     public <R> PagedResponse<R> map(Function<? super T, ? extends R> mapper) {
-        return new PagedResponse<>(items.stream().<R>map(mapper).toList(), pagination);
+        return new PagedResponse<>(items.stream().<R>map(mapper).toList(), total, self, first, prev, next, last);
     }
 }

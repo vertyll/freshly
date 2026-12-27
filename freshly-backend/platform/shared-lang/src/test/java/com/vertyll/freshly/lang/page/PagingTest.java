@@ -3,92 +3,117 @@ package com.vertyll.freshly.lang.page;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class PagingTest {
+    private static final int LIMIT = 3;
+
+    private final List<String> list = new ArrayList<>(List.of("a", "b", "c", "d", "e", "f", "g"));
+
     @Test
-    void aRequestForANegativeOffsetIsRefused() {
-        assertThatThrownBy(() -> new PageRequest(-1, 10)).isInstanceOf(IllegalArgumentException.class);
+    void aLimitThatIsNotPositiveOrTooLargeIsRefused() {
+        assertThatThrownBy(() -> PageRequest.first(0)).isInstanceOf(IllegalArgumentException.class);
+        assertThat(PageRequest.first(100).limit()).isEqualTo(100);
+        assertThatThrownBy(() -> PageRequest.first(101)).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void aRequestForNoEntriesIsRefused() {
-        assertThatThrownBy(() -> new PageRequest(0, 0)).isInstanceOf(IllegalArgumentException.class);
+    void aNegativeTotalIsRefused() {
+        assertThatThrownBy(() -> new PageResult<>(List.of(), -1, PageCursor.FIRST, null, null))
+            .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void aHundredEntriesAreTheMostThatCanBeAskedFor() {
-        assertThat(new PageRequest(0, 100).limit()).isEqualTo(100);
-        assertThatThrownBy(() -> new PageRequest(0, 101)).isInstanceOf(IllegalArgumentException.class);
+    void thePagesLeadToTheEndAndBack() {
+        PageResult<String> first = page(PageCursor.FIRST);
+        PageResult<String> second = page(first.next());
+        PageResult<String> third = page(second.next());
+
+        assertThat(first.content()).containsExactly("a", "b", "c");
+        assertThat(first.prev()).isNull();
+        assertThat(second.content()).containsExactly("d", "e", "f");
+        assertThat(third.content()).containsExactly("g");
+        assertThat(third.next()).isNull();
+        assertThat(page(third.prev()).content()).containsExactly("d", "e", "f");
+        assertThat(page(second.prev()).content()).isEqualTo(first.content());
+        assertThat(page(second.prev()).prev()).isNull();
     }
 
     @Test
-    void aResultCannotHaveANegativeOffsetOrTotalOrNoLimit() {
-        assertThatThrownBy(() -> new PageResult<>(List.of(), -1, 10, 0)).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new PageResult<>(List.of(), 0, 0, 0)).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new PageResult<>(List.of(), 0, 10, -1)).isInstanceOf(IllegalArgumentException.class);
+    void theLastPageHoldsWhatRemains() {
+        PageResult<String> last = page(PageCursor.LAST);
+
+        assertThat(last.content()).containsExactly("g");
+        assertThat(last.next()).isNull();
+        assertThat(page(last.prev()).content()).containsExactly("d", "e", "f");
+
+        list.removeLast();
+        assertThat(page(PageCursor.LAST).content()).containsExactly("d", "e", "f");
     }
 
     @Test
-    void aResultDoesNotFollowTheListItCameFrom() {
-        List<String> content = new ArrayList<>(List.of("a"));
-        PageResult<String> result = new PageResult<>(content, 0, 10, 1);
+    void nothingRepeatsWhenAnEntryIsAddedBefore() {
+        PageCursor next = page(PageCursor.FIRST).next();
+        list.addFirst("0");
 
-        content.add("b");
-
-        assertThat(result.content()).containsExactly("a");
+        assertThat(page(next).content()).containsExactly("d", "e", "f");
     }
 
     @Test
-    void anEmptyResultKeepsWhatItWasAskedFor() {
-        PageResult<String> result = PageResult.empty(new PageRequest(3, 20));
+    void aPageBeforeWithTooFewEntriesIsFilledFromTheStart() {
+        PageCursor prev = page(page(PageCursor.FIRST).next()).prev();
+        list.remove("a");
 
-        assertThat(result.content()).isEmpty();
-        assertThat(result.offset()).isEqualTo(3);
-        assertThat(result.limit()).isEqualTo(20);
-        assertThat(result.totalElements()).isZero();
+        PageResult<String> page = page(prev);
+        assertThat(page.content()).containsExactly("b", "c", "d");
+        assertThat(page.prev()).isNull();
     }
 
     @Test
-    void mappingAResultKeepsItsCounts() {
-        PageResult<Integer> mapped = new PageResult<>(List.of("abc"), 2, 10, 21).map(String::length);
+    void aPageWhoseEntriesAreGoneLeadsBackToTheLast() {
+        PageCursor next = page(page(PageCursor.FIRST).next()).next();
+        list.remove("g");
 
-        assertThat(mapped.content()).containsExactly(3);
-        assertThat(mapped.offset()).isEqualTo(2);
-        assertThat(mapped.totalElements()).isEqualTo(21);
+        PageResult<String> page = page(next);
+        assertThat(page.content()).isEmpty();
+        assertThat(page(page.prev()).content()).containsExactly("d", "e", "f");
     }
 
     @Test
-    void aResponseCarriesTheCountsOfItsResult() {
-        PagedResponse<String> response = PagedResponse.from(new PageResult<>(List.of("a"), 1, 2, 3));
+    void anEmptyListHasOnePage() {
+        list.clear();
 
-        assertThat(response.items()).containsExactly("a");
-        assertThat(response.pagination()).isEqualTo(new PaginationMeta(3, 1, 2));
+        for (PageCursor end : List.of(PageCursor.FIRST, PageCursor.LAST)) {
+            PageResult<String> page = page(end);
+            assertThat(page.content()).isEmpty();
+            assertThat(page.prev()).isNull();
+            assertThat(page.next()).isNull();
+        }
     }
 
     @Test
-    void aResponseCanBeBuiltFromTheRequest() {
-        PagedResponse<String> response = PagedResponse.of(List.of("a"), new PageRequest(0, 2), 3);
+    void theAnswerKeepsWhereThePageStands() {
+        PageResult<String> second = page(page(PageCursor.FIRST).next());
 
-        assertThat(response.pagination()).isEqualTo(new PaginationMeta(3, 0, 2));
+        PagedResponse<Integer> response = PagedResponse.from(second).map(String::length);
+
+        assertThat(response.items()).containsExactly(1, 1, 1);
+        assertThat(response.total()).isEqualTo(7);
+        assertThat(response.self()).isEqualTo(second.self());
+        assertThat(response.first()).isEqualTo(PageCursor.FIRST);
+        assertThat(response.prev()).isEqualTo(second.prev());
+        assertThat(response.next()).isEqualTo(second.next());
+        assertThat(response.last()).isEqualTo(PageCursor.LAST);
     }
 
-    @Test
-    void anEmptyResponseCountsNothing() {
-        PagedResponse<String> response = PagedResponse.empty(new PageRequest(0, 10));
-
-        assertThat(response.items()).isEmpty();
-        assertThat(response.pagination().total()).isZero();
-    }
-
-    @Test
-    void mappingAResponseKeepsItsMetadata() {
-        PagedResponse<Integer> mapped = PagedResponse.of(List.of("abc"), new PageRequest(0, 2), 3).map(String::length);
-
-        assertThat(mapped.items()).containsExactly(3);
-        assertThat(mapped.pagination().total()).isEqualTo(3);
+    private PageResult<String> page(@Nullable PageCursor from) {
+        if (from == null) {
+            throw new AssertionError("There is no such page");
+        }
+        return PageResult.of(list, new PageRequest(from, LIMIT), "text", text -> text);
     }
 }

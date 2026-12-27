@@ -5,31 +5,32 @@ package com.vertyll.freshly.lang.page;
  *
  * <p>
  * A use case takes this and returns a {@link PageResult}; the conversion to and
- * from {@code org.springframework.data.domain.Pageable} happens in the web
+ * from {@code org.springframework.data.domain.ScrollPosition} happens in the web
  * adapter. Accepting Spring's {@code Pageable} inside the hexagon would put the
- * whole framework on the application layer's classpath in order to express two
- * integers.
+ * whole framework on the application layer's classpath in order to express a
+ * place and a number.
  *
- * @param offset how many entries to skip
+ * @param from where the page starts
  * @param limit how many entries to give at most
  */
-public record PageRequest(int offset, int limit) {
+public record PageRequest(PageCursor from, int limit) {
 
     public static final int MAX_LIMIT = 100;
 
-    private static final String OFFSET_NEGATIVE = "Offset must not be negative";
     private static final String LIMIT_NOT_POSITIVE = "Limit must be positive";
     private static final String LIMIT_TOO_LARGE = "Limit must not exceed " + MAX_LIMIT;
 
     public PageRequest {
-        if (offset < 0) {
-            throw new IllegalArgumentException(OFFSET_NEGATIVE);
-        }
         if (limit <= 0) {
             throw new IllegalArgumentException(LIMIT_NOT_POSITIVE);
         }
         if (limit > MAX_LIMIT) {
             throw new IllegalArgumentException(LIMIT_TOO_LARGE);
         }
+    }
+
+    /** A request for the start of a list. */
+    public static PageRequest first(int limit) {
+        return new PageRequest(PageCursor.FIRST, limit);
     }
 }

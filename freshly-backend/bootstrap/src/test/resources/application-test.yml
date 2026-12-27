@@ -6,6 +6,9 @@ application:
     post-login-url: http://localhost:8080/swagger-ui.html
   cors:
     allowed-origins: http://localhost:8080
+  paging:
+    cursor-key: ZnJlc2hseS1sb2NhbC1jdXJzb3Ita2V5LTMyYnl0ZXM=
+    public-url: http://localhost:8080
   airquality:
     sync:
       enabled: false

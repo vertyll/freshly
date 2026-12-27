@@ -18,4 +18,5 @@ Revisit this when a query has to span `useraccess` and `permission`.
 The port takes a `PageRequest` and the adapter pages in MongoDB with an explicit sort.
 Returning every user and letting the client cope is fine at a hundred users and nothing
 beyond; and without the explicit sort, Mongo does not promise to return rows in the same
-order twice, so page 2 can repeat a row from page 1.
+order twice, so page 2 can repeat a row from page 1. Each page starts after the last user of
+the one before, not after a number of them, so a user added in the meantime moves nobody.

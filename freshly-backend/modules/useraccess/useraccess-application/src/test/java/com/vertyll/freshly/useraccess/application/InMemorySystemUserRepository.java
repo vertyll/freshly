@@ -41,11 +41,7 @@ public class InMemorySystemUserRepository implements SystemUserRepository {
 
     @Override
     public PageResult<SystemUser> findAll(PageRequest pageRequest) {
-        List<SystemUser> all = findAll();
-        int from = Math.min(pageRequest.offset(), all.size());
-        int to = Math.min(from + pageRequest.limit(), all.size());
-
-        return new PageResult<>(all.subList(from, to), pageRequest.offset(), pageRequest.limit(), all.size());
+        return PageResult.of(findAll(), pageRequest, "id", user -> user.keycloakUserId().toString());
     }
 
     @Override

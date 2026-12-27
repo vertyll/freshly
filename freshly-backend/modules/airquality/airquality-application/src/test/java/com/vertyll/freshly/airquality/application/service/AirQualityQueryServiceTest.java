@@ -80,15 +80,15 @@ class AirQualityQueryServiceTest {
 
     @Test
     void theHistoryOfAStationIsPaged() {
-        PagedResponse<MeasurementResponse> history = service.historyFor(STATION.id(), WINDOW, new PageRequest(0, 10));
+        PagedResponse<MeasurementResponse> history = service.historyFor(STATION.id(), WINDOW, PageRequest.first(10));
 
         assertThat(history.items()).hasSize(1);
-        assertThat(history.pagination().total()).isEqualTo(1);
+        assertThat(history.total()).isEqualTo(1);
     }
 
     @Test
     void theHistoryOfAnUnknownStationIsRefused() {
-        PageRequest page = new PageRequest(0, 10);
+        PageRequest page = PageRequest.first(10);
 
         assertRefused(() -> service.historyFor(UNKNOWN_STATION, WINDOW, page), AirQualityError.STATION_NOT_FOUND);
     }
@@ -158,7 +158,7 @@ class AirQualityQueryServiceTest {
 
         @Override
         public PageResult<AirQualityMeasurement> findByStation(int stationId, AnalysisWindow window, PageRequest page) {
-            return new PageResult<>(List.of(MEASUREMENT), page.offset(), page.limit(), 1);
+            return new PageResult<>(List.of(MEASUREMENT), 1, page.from(), null, null);
         }
 
         @Override

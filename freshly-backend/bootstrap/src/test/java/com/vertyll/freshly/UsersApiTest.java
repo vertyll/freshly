@@ -1,10 +1,13 @@
 package com.vertyll.freshly;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,6 +25,8 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 import com.vertyll.freshly.useraccess.application.port.outbound.RoleDirectoryPort;
 
+import com.jayway.jsonpath.JsonPath;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -35,6 +40,7 @@ import static org.mockito.Mockito.when;
 @ActiveProfiles("test")
 @Import(TestcontainersConfiguration.class)
 class UsersApiTest {
+    private static final String IDS = "$.items[*].keycloak_user_id";
     private static final String ADMINISTRATOR = "administrator";
     private static final String READER = "reader";
     private static final String MERGE_PATCH = "application/merge-patch+json";
@@ -94,14 +100,35 @@ class UsersApiTest {
     }
 
     @Test
-    void aPageBeginsAtTheOffset() {
+    void theLinksLeadFromTheFirstUserToTheLastAndBack() {
+        create(UUID.randomUUID());
+        create(UUID.randomUUID());
         create(UUID.randomUUID());
 
-        assertThat(get("/users?offset=1&limit=1")).hasStatusOk()
-            .bodyJson()
-            .hasPathSatisfying("$.pagination.offset", offset -> assertThat(offset).isEqualTo(1))
-            .hasPathSatisfying("$.pagination.limit", limit -> assertThat(limit).isEqualTo(1))
-            .hasPathSatisfying("$.pagination.total", total -> assertThat(total).isNotEqualTo(0));
+        List<String> forward = new ArrayList<>();
+        String link = "http://localhost:8080/users?limit=2";
+        String last = link;
+        while (link != null) {
+            String page = follow(link);
+            forward.addAll(JsonPath.<List<String>>read(page, IDS));
+            last = link;
+            link = linkIn(page, "next");
+        }
+        List<String> backward = new ArrayList<>();
+        link = linkIn(follow(last), "last");
+        while (link != null) {
+            String page = follow(link);
+            backward.addAll(0, JsonPath.<List<String>>read(page, IDS));
+            link = linkIn(page, "prev");
+        }
+
+        assertThat(forward).hasSizeGreaterThanOrEqualTo(3).doesNotHaveDuplicates().isEqualTo(backward);
+        assertThat(get("/users?limit=2")).bodyJson().extractingPath("$.total").isEqualTo(forward.size());
+    }
+
+    @Test
+    void aCursorOfNoListIsRefused() {
+        assertThat(get("/users?cursor=nonsense")).hasStatus(HttpStatus.BAD_REQUEST);
     }
 
     @Test
@@ -157,5 +184,17 @@ class UsersApiTest {
             .expiresAt(now.plusSeconds(300))
             .claim("realm_access", Map.of("roles", List.of(role)))
             .build();
+    }
+
+    /** The page at the address in a link, which begins with the public one. */
+    private String follow(String link) {
+        assertThat(link).startsWith("http://localhost:8080/users?");
+        MvcTestResult page = get(link.substring("http://localhost:8080".length()));
+        assertThat(page).hasStatusOk();
+        return new String(page.getResponse().getContentAsByteArray(), StandardCharsets.UTF_8);
+    }
+
+    private static @Nullable String linkIn(String page, String name) {
+        return JsonPath.<Map<String, @Nullable Object>>read(page, "$").get(name) instanceof String link ? link : null;
     }
 }

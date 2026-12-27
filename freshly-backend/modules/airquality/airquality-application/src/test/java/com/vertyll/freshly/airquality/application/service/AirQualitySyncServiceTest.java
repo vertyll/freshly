@@ -226,7 +226,7 @@ class AirQualitySyncServiceTest {
 
         @Override
         public PageResult<AirQualityMeasurement> findByStation(int stationId, AnalysisWindow window, PageRequest page) {
-            return PageResult.empty(page);
+            return new PageResult<>(List.of(), 0, page.from(), null, null);
         }
 
         @Override

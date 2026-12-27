@@ -54,4 +54,16 @@
         <Class name="~com\.vertyll\.freshly\.HostedSignInTest(\$.*)?"/>
         <Bug pattern="COOKIE_USAGE"/>
     </Match>
+
+    <!-- FindSecBugs: the filters only bind a cursor to its list, as data the cipher authenticates and never reads -->
+    <Match>
+        <Class name="com.vertyll.freshly.web.paging.CursorSeal"/>
+        <Bug pattern="SERVLET_PARAMETER"/>
+    </Match>
+
+    <!-- FindSecBugs: the query goes back only to who sent it, as the links to the other pages of the list -->
+    <Match>
+        <Class name="com.vertyll.freshly.web.paging.CursorWriter"/>
+        <Bug pattern="SERVLET_QUERY_STRING"/>
+    </Match>
 </FindBugsFilter>

@@ -153,11 +153,11 @@ through Spring MVC.
 
 | Type            | Layer              | Holds                                         |
 |-----------------|--------------------|-----------------------------------------------|
-| `PageRequest`   | crosses everything | the request: offset and limit                 |
+| `PageRequest`   | crosses everything | the request: a `PageCursor` and a limit       |
 | `PageResult`    | repository ports   | domain models, in whatever shape paging needs |
 | `PagedResponse` | query use cases    | response DTOs, in the shape the API promises  |
 
-Conversion to and from Spring's `Pageable` / `Page` happens in the persistence adapter,
+Conversion to Spring's `ScrollPosition` happens in the persistence adapter, through `Keysets`,
 and nowhere else. `PagedResponse.from` is the crossing point between the other two.
 
 Two page types looks redundant until the day a query needs a field the repository does not
@@ -220,9 +220,13 @@ The endpoints keep to one shape:
 - An identifier is a string in JSON, whatever the domain keeps; a path whose identifier is none answers `404`.
 - `PUT` takes the whole resource and `PATCH` a JSON Merge Patch, `application/merge-patch+json`.
 - What `POST` creates is named in `Location`, relative to the request.
-- A page is `{ items, pagination: { total, offset, limit } }` — the resources under `items` with nothing mixed in,
-  and the query's own facts nested beside them. `?offset=` says how many entries to skip and `?limit=` how many to
-  give, up to 100, which `PageQuery` in `shared-web` checks.
+- A page is `{ items, total, self, first, prev, next, last }`: the resources, how many there are in all, and the whole
+  addresses of the pages one can go to. `prev` is left out on the first page and `next` on the last. `?limit=` says how
+  many to give, up to 100, which `PageQuery` in `shared-web` checks.
+- A page starts from a cursor, the `?cursor=` in those addresses, rather than from a number of entries to skip, so
+  nothing repeats and nothing is left out while others change the list. `PageResult.read` reads the page, and
+  `CursorSeal` in `shared-web` encrypts the cursor with `CURSOR_KEY` and binds it to the path, the filters and the
+  order: with others it answers `400`. The addresses begin with `API_PUBLIC_URL`.
 
 Successes are otherwise the resource itself — no envelope. An envelope around a success
 duplicates the status line and the `Date` header, and leaves the API answering in two shapes

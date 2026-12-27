@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 
@@ -18,7 +18,7 @@ import com.vertyll.freshly.airquality.domain.model.Pollutant;
 import com.vertyll.freshly.airquality.domain.repository.AirQualityHistoryRepository;
 import com.vertyll.freshly.airquality.infrastructure.persistence.document.AirQualityMeasurementDocument;
 import com.vertyll.freshly.airquality.infrastructure.persistence.repository.SpringDataAirQualityRepository;
-import com.vertyll.freshly.infra.mongo.OffsetPageRequest;
+import com.vertyll.freshly.infra.mongo.Keysets;
 import com.vertyll.freshly.lang.page.PageRequest;
 import com.vertyll.freshly.lang.page.PageResult;
 
@@ -27,7 +27,9 @@ import lombok.RequiredArgsConstructor;
 @Component
 @RequiredArgsConstructor
 public class AirQualityHistoryPersistenceAdapter implements AirQualityHistoryRepository {
-    private static final Sort NEWEST_FIRST = Sort.by(Sort.Direction.DESC, "measured_at");
+    private static final String MEASURED_AT = "measuredAt";
+    private static final String ID = "id";
+    private static final Sort NEWEST_FIRST = Sort.by(Sort.Direction.DESC, MEASURED_AT, ID);
 
     private final SpringDataAirQualityRepository repository;
 
@@ -52,19 +54,25 @@ public class AirQualityHistoryPersistenceAdapter implements AirQualityHistoryRep
 
     @Override
     public PageResult<AirQualityMeasurement> findByStation(int stationId, AnalysisWindow window, PageRequest page) {
-        Page<AirQualityMeasurementDocument> found = repository.findByStationIdAndMeasuredAtBetween(
-            stationId,
-            window.from(),
-            window.to(),
-            OffsetPageRequest.of(page, NEWEST_FIRST)
-        );
-
-        return new PageResult<>(
-            found.getContent().stream().map(AirQualityHistoryPersistenceAdapter::toDomain).toList(),
-            page.offset(),
-            page.limit(),
-            found.getTotalElements()
-        );
+        Instant from = window.from();
+        Instant to = window.to();
+        return PageResult
+            .<AirQualityMeasurementDocument>read(
+                page,
+                repository.countByStationIdAndMeasuredAtBetween(stationId, from, to),
+                document -> Map.of(MEASURED_AT, document.measuredAt(), ID, document.id()),
+                (cursor, limit) -> repository
+                    .findByStationIdAndMeasuredAtBetween(
+                        stationId,
+                        from,
+                        to,
+                        Keysets.positionOf(cursor),
+                        Limit.of(limit),
+                        NEWEST_FIRST
+                    )
+                    .getContent()
+            )
+            .map(AirQualityHistoryPersistenceAdapter::toDomain);
     }
 
     @Override

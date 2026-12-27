@@ -35,6 +35,7 @@ import com.vertyll.freshly.airquality.domain.repository.StationCatalogue;
 import com.vertyll.freshly.airquality.infrastructure.persistence.adapter.AirQualityAnalyticsAdapter;
 import com.vertyll.freshly.airquality.infrastructure.persistence.adapter.AirQualityHistoryPersistenceAdapter;
 import com.vertyll.freshly.airquality.infrastructure.persistence.repository.SpringDataAirQualityRepository;
+import com.vertyll.freshly.lang.page.PageCursor;
 import com.vertyll.freshly.lang.page.PageRequest;
 import com.vertyll.freshly.lang.page.PageResult;
 
@@ -173,12 +174,17 @@ class AirQualityPersistenceTest {
             )
         );
 
-        PageResult<AirQualityMeasurement> page = history.findByStation(KRAKOW.id(), THE_DAY, new PageRequest(0, 1));
+        PageResult<AirQualityMeasurement> page = history.findByStation(KRAKOW.id(), THE_DAY, PageRequest.first(1));
 
         assertThat(page.totalElements()).isEqualTo(2);
         assertThat(page.content()).singleElement()
             .extracting(AirQualityMeasurement::measuredAt)
             .isEqualTo(NOON.plusSeconds(60));
+        PageCursor next = page.next();
+        assertThat(next).isNotNull();
+        assertThat(history.findByStation(KRAKOW.id(), THE_DAY, new PageRequest(next, 1)).content()).singleElement()
+            .extracting(AirQualityMeasurement::measuredAt)
+            .isEqualTo(NOON);
     }
 
     @Test

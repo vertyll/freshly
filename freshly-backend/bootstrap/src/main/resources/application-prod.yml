@@ -44,6 +44,9 @@ application:
     post-login-url: ${AUTH_POST_LOGIN_URL}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS}
+  paging:
+    cursor-key: ${CURSOR_KEY}
+    public-url: ${API_PUBLIC_URL}
   airquality:
     sync:
       enabled: ${AIRQUALITY_SYNC_ENABLED}

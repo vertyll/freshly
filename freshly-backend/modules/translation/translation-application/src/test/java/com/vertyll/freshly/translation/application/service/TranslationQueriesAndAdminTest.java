@@ -162,11 +162,11 @@ class TranslationQueriesAndAdminTest {
 
     @Test
     void listingAndSearchingGiveEntriesWithTheirCounts() {
-        PagedResponse<TranslationEntry> listed = queries.list(null, null, new PageRequest(0, 10));
-        PagedResponse<TranslationEntry> found = queries.list("TokenExpired", null, new PageRequest(0, 10));
+        PagedResponse<TranslationEntry> listed = queries.list(null, null, PageRequest.first(10));
+        PagedResponse<TranslationEntry> found = queries.list("TokenExpired", null, PageRequest.first(10));
 
         assertThat(listed.items()).extracting(TranslationEntry::key).containsExactly(KEY);
-        assertThat(found.pagination().total()).isEqualTo(1);
+        assertThat(found.total()).isEqualTo(1);
     }
 
     @Test
@@ -222,7 +222,7 @@ class TranslationQueriesAndAdminTest {
     }
 
     private List<TranslationEntry> inStatus(TranslationStatus status) {
-        return queries.list(null, status, new PageRequest(0, 10)).items();
+        return queries.list(null, status, PageRequest.first(10)).items();
     }
 
     @Test
