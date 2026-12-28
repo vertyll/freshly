@@ -24,7 +24,14 @@ class ApiDescriptionTest {
     void isInSnakeCaseAndWithoutThePrefixOfTheProxy() {
         assertThat(mvc.get().uri("/v3/api-docs")).hasStatusOk()
             .bodyText()
-            .contains("\"/users/{userId}\"", "\"keycloak_user_id\"", "\"radius_km\"", "\"default_text\"")
+            .contains(
+                "\"/users/{userId}\"",
+                "\"keycloak_user_id\"",
+                "\"radius_km\"",
+                "\"default_text\"",
+                "\"x-api-id\"",
+                "\"x-audience\""
+            )
             .doesNotContain("\"/api/", "\"keycloakUserId\"", "\"radiusKm\"", "\"defaultText\"");
     }
 }
