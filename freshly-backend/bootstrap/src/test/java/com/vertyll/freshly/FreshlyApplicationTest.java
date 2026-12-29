@@ -38,7 +38,7 @@ class FreshlyApplicationTest {
     @Test
     void servesTheTextsOfOneLanguageWithoutTokenAndNothingBesideThem() throws Exception {
         mockMvc.perform(get("/translations/pl")).andExpect(status().isOk());
-        mockMvc.perform(get("/translations?status=STALE")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/translations?status=OUTDATED")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/translations/orphans")).andExpect(status().isUnauthorized());
     }
 

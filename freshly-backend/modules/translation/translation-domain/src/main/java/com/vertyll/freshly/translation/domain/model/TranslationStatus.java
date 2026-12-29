@@ -7,5 +7,5 @@ public enum TranslationStatus {
     /** Worded differently from the default. */
     OVERRIDDEN,
     /** Worded differently from a default that has changed since. */
-    STALE
+    OUTDATED
 }

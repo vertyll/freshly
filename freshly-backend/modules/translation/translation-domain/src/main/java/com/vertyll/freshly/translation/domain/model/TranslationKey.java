@@ -147,14 +147,14 @@ public final class TranslationKey {
         return Optional.ofNullable(defaults.get(languageTag));
     }
 
-    public Map<String, LanguageOverride> staleOverrides() {
-        Map<String, LanguageOverride> stale = new LinkedHashMap<>();
+    public Map<String, LanguageOverride> outdatedOverrides() {
+        Map<String, LanguageOverride> outdated = new LinkedHashMap<>();
         overrides.forEach((language, override) -> {
             if (!Objects.equals(override.sourceDefault(), defaults.get(language))) {
-                stale.put(language, override);
+                outdated.put(language, override);
             }
         });
-        return Map.copyOf(stale);
+        return Map.copyOf(outdated);
     }
 
     /** A key is in a status when any of the languages is. */
@@ -162,7 +162,7 @@ public final class TranslationKey {
         return switch (status) {
             case MISSING -> languages.stream().anyMatch(language -> resolve(language).isEmpty());
             case OVERRIDDEN -> !overrides.isEmpty();
-            case STALE -> !staleOverrides().isEmpty();
+            case OUTDATED -> !outdatedOverrides().isEmpty();
         };
     }
 

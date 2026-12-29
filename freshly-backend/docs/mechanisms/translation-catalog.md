@@ -44,22 +44,22 @@ nobody edits anything again.
 Keeping them apart also buys the other direction: improving the source text in code still
 reaches everyone who has not overridden that key.
 
-## Staleness
+## Outdated overrides
 
 An override records the default it was written against.
 
 When the module later changes that default, the override keeps winning — it must, or the edit was pointless — but `GET
-/translations?status=STALE` lists every override whose source has since changed, each with the default it was written
+/translations?status=OUTDATED` lists every override whose source has since changed, each with the default it was written
 against in `overridden_default`. Without it, an override written against "Delete account" keeps serving after the source
 becomes "Deactivate account", and the two say different things with nobody the wiser.
 
 An administrator who still wants the override saves the same text again, which is then written against the new default;
 one who wants the new default clears the override. An override equal to its default is none, and a text filled in where
-the language had no default goes stale once the module declares one.
+the language had no default is outdated once the module declares one.
 
 An entry gives its `translations`, one for each language: the `text` readers get, the `default_text`, whether it is
-`customized`, the `overridden_default` of a stale one, and in `override` who worded it and when. A text there is none of
-is empty.
+`customized`, the `overridden_default` of an outdated one, and in `override` who worded it and when. A text there is
+none of is empty.
 
 `status` also takes `MISSING`, the keys without a text in some language, and `OVERRIDDEN`.
 

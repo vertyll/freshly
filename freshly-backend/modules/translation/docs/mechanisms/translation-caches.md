@@ -12,6 +12,6 @@ than refilling, and a stale entry means an administrator's correction does not a
 It is in memory, so it is single-instance-correct only. A shared cache is a change to
 the platform's `CacheConfig` alone.
 
-The other decisions — no fallback to another language, staleness, the public address, one context per key,
+The other decisions — no fallback to another language, outdated overrides, the public address, one context per key,
 a refused default that stops the start, no tenancy — and the spreadsheet import and export are in
 [Translations](../../../../docs/mechanisms/translation-catalog.md).

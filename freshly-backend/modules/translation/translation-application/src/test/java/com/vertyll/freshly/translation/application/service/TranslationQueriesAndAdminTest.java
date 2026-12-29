@@ -170,18 +170,18 @@ class TranslationQueriesAndAdminTest {
     }
 
     @Test
-    void anOverrideOfADefaultThatChangedIsStale() {
+    void anOverrideOfADefaultThatChangedIsOutdated() {
         overrideInPolish("Odnośnik wygasł.", STORED_VERSION);
         translations.findByKey(KEY)
             .orElseThrow()
             .refreshDefaults("auth", Map.of("en", "Link expired.", "pl", "Link stracił ważność."), GRAMMAR);
 
-        assertThat(inStatus(TranslationStatus.STALE)).singleElement()
+        assertThat(inStatus(TranslationStatus.OUTDATED)).singleElement()
             .satisfies(entry -> assertThat(in("pl", entry).overriddenDefault()).isEqualTo("Link wygasł."));
     }
 
     @Test
-    void aStaleOverrideSavedAgainIsWrittenAgainstTheNewDefault() {
+    void anOutdatedOverrideSavedAgainIsWrittenAgainstTheNewDefault() {
         overrideInPolish("Odnośnik wygasł.", STORED_VERSION);
         translations.findByKey(KEY)
             .orElseThrow()
@@ -189,7 +189,7 @@ class TranslationQueriesAndAdminTest {
 
         overrideInPolish("Odnośnik wygasł.", STORED_VERSION);
 
-        assertThat(inStatus(TranslationStatus.STALE)).isEmpty();
+        assertThat(inStatus(TranslationStatus.OUTDATED)).isEmpty();
         assertThat(inStatus(TranslationStatus.OVERRIDDEN)).hasSize(1);
     }
 

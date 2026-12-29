@@ -203,22 +203,22 @@ class TranslationKeyTest {
     }
 
     @Nested
-    @DisplayName("staleness")
-    class Staleness {
+    @DisplayName("outdated overrides")
+    class OutdatedOverrides {
         @Test
-        @DisplayName("an override written against a changed default is reported stale")
-        void detectsStaleOverride() {
+        @DisplayName("an override written against a changed default is reported outdated")
+        void detectsOutdatedOverride() {
             TranslationKey key = key();
             key.override("en", "Expired — request a new link.", "mikolaj", GRAMMAR);
 
             key.refreshDefaults(CONTEXT, Map.of("en", "This link is no longer valid.", "pl", "Link wygasł."), GRAMMAR);
 
-            assertThat(key.staleOverrides()).containsOnlyKeys("en");
+            assertThat(key.outdatedOverrides()).containsOnlyKeys("en");
         }
 
         @Test
-        @DisplayName("a stale override still resolves")
-        void staleOverrideStillWins() {
+        @DisplayName("an outdated override still resolves")
+        void outdatedOverrideStillWins() {
             TranslationKey key = key();
             key.override("en", "Expired — request a new link.", "mikolaj", GRAMMAR);
             key.refreshDefaults(CONTEXT, Map.of("en", "This link is no longer valid."), GRAMMAR);
@@ -227,12 +227,12 @@ class TranslationKeyTest {
         }
 
         @Test
-        @DisplayName("an override matching the current default is not stale")
-        void unchangedIsNotStale() {
+        @DisplayName("an override matching the current default is not outdated")
+        void unchangedIsNotOutdated() {
             TranslationKey key = key();
             key.override("en", "Anything.", "mikolaj", GRAMMAR);
 
-            assertThat(key.staleOverrides()).isEmpty();
+            assertThat(key.outdatedOverrides()).isEmpty();
         }
     }
 }

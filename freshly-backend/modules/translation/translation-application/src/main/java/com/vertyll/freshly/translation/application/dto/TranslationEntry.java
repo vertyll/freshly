@@ -18,14 +18,14 @@ public record TranslationEntry(String key, String context, List<KeyTranslation> 
     public static TranslationEntry from(TranslationKey key, List<String> languages) {
         Map<String, String> defaults = key.defaults();
         Map<String, TranslationKey.LanguageOverride> overrides = key.overrides();
-        Map<String, TranslationKey.LanguageOverride> stale = key.staleOverrides();
+        Map<String, TranslationKey.LanguageOverride> outdated = key.outdatedOverrides();
         List<KeyTranslation> translations = languages.stream()
             .map(
                 language -> KeyTranslation.of(
                     language,
                     defaults.getOrDefault(language, ""),
                     overrides.get(language),
-                    stale.containsKey(language)
+                    outdated.containsKey(language)
                 )
             )
             .toList();
@@ -38,7 +38,7 @@ public record TranslationEntry(String key, String context, List<KeyTranslation> 
      *
      * @param text what readers get, empty where there is neither an override nor a default
      * @param customized whether an administrator has worded it differently from the default
-     * @param overriddenDefault the default a stale override was written against, which may have been empty
+     * @param overriddenDefault the default an outdated override was written against, which may have been empty
      * @param override who worded it and when, or {@code null} where the default is shown
      */
     public record KeyTranslation(
@@ -54,7 +54,7 @@ public record TranslationEntry(String key, String context, List<KeyTranslation> 
             String language,
             String defaultText,
             TranslationKey.@Nullable LanguageOverride override,
-            boolean stale
+            boolean outdated
         ) {
             if (override == null) {
                 return new KeyTranslation(language, defaultText, defaultText, false, null, null);
@@ -65,7 +65,7 @@ public record TranslationEntry(String key, String context, List<KeyTranslation> 
                 override.text(),
                 defaultText,
                 true,
-                stale ? source : null,
+                outdated ? source : null,
                 new OverrideDetails(override.author(), override.at())
             );
         }
