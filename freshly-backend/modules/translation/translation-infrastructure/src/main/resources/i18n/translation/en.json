@@ -1,0 +1,19 @@
+{
+  "error.translation.keyNotFound": "No such translation key.",
+  "error.translation.overrideNotFound": "This key has no override in that language.",
+  "error.translation.invalidKeyFormat": "A translation key must be dotted segments, for example error.auth.tokenExpired.",
+  "error.translation.blankOverride": "An override cannot be blank. Remove it instead to fall back to the default.",
+  "error.translation.unsupportedLanguage": "That language is not supported.",
+  "error.translation.keyOwnedByAnotherContext": "Two modules declare the same translation key.",
+  "error.translation.textMissing": "The key {key} is declared without a text, or with a blank one.",
+  "error.translation.invalidPattern": "This text is not a valid message pattern: {reason}",
+  "error.translation.unknownPlaceholders": "Unknown placeholders: {placeholders}.",
+  "error.translation.importUnreadable": "That file could not be read as a spreadsheet.",
+  "error.translation.importTooLarge": "That spreadsheet has {rows, plural, one {# row} other {# rows}}; at most {limit} are accepted.",
+  "error.translation.importWrongColumns": "The first row of the sheet must contain the columns: {expected}.",
+  "error.translation.importDuplicateKey": "This key is in the file more than once.",
+  "error.translation.importRejected": "Nothing was imported: the file has {count, plural, one {# error} other {# errors}}.",
+  "error.translation.unattributableAuthor": "Your token carries no username, so the change cannot be attributed.",
+  "permission.translations.read": "See the text the application ships and what has been edited.",
+  "permission.translations.edit": "Change the text the application shows."
+}

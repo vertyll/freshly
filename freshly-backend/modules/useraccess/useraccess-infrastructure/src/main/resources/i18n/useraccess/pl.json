@@ -1,0 +1,16 @@
+{
+  "error.user.alreadyActive": "Użytkownik jest już aktywny",
+  "error.user.alreadyExists": "Użytkownik o takich parametrach już istnieje",
+  "error.user.alreadyInactive": "Użytkownik jest już nieaktywny",
+  "error.user.notFound": "Nie znaleziono użytkownika",
+  "error.user.rolesEmpty": "Użytkownik musi posiadać przynajmniej jedną rolę",
+  "error.user.selfDeactivation": "Nie można dezaktywować własnego konta",
+  "permission.users.read": "Podgląd listy użytkowników i ich danych.",
+  "permission.users.create": "Dodawanie rekordu użytkownika.",
+  "permission.users.update": "Zmiana danych użytkownika.",
+  "permission.users.delete": "Usuwanie rekordu użytkownika.",
+  "permission.users.activate": "Przywracanie użytkownikowi możliwości logowania.",
+  "permission.users.deactivate": "Odbieranie użytkownikowi możliwości logowania.",
+  "permission.users.manageRoles": "Przypisywanie ról, od których zależy wszystko inne, co dana osoba może zrobić.",
+  "error.user.unknownRoles": "Dostawca tożsamości nie zna takiej roli: {roles}"
+}

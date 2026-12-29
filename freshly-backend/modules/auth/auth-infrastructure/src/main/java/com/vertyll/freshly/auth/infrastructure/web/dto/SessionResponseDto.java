@@ -5,8 +5,11 @@ import java.util.UUID;
 
 import com.vertyll.freshly.auth.domain.model.SignedInUser;
 
-public record SessionResponseDto(UUID userId, String email, Set<String> roles) {
+public record SessionResponseDto(User user, Set<String> roles) {
     public static SessionResponseDto from(SignedInUser user) {
-        return new SessionResponseDto(user.subject(), user.email(), user.roles());
+        return new SessionResponseDto(new User(user.subject(), user.email()), user.roles());
+    }
+
+    public record User(UUID id, String email) {
     }
 }

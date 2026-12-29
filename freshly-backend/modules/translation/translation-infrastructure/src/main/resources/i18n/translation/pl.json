@@ -1,0 +1,19 @@
+{
+  "error.translation.keyNotFound": "Nie ma takiego klucza tłumaczenia.",
+  "error.translation.overrideNotFound": "Ten klucz nie ma nadpisania w tym języku.",
+  "error.translation.invalidKeyFormat": "Klucz tłumaczenia musi składać się z segmentów oddzielonych kropkami, np. error.auth.tokenExpired.",
+  "error.translation.blankOverride": "Nadpisanie nie może być puste. Usuń je, aby wrócić do wartości domyślnej.",
+  "error.translation.unsupportedLanguage": "Ten język nie jest obsługiwany.",
+  "error.translation.keyOwnedByAnotherContext": "Dwa moduły deklarują ten sam klucz tłumaczenia.",
+  "error.translation.textMissing": "Klucz {key} jest zadeklarowany bez tekstu albo z pustym tekstem.",
+  "error.translation.invalidPattern": "Ten tekst nie jest poprawnym wzorcem wiadomości: {reason}",
+  "error.translation.unknownPlaceholders": "Nieznane parametry: {placeholders}.",
+  "error.translation.importUnreadable": "Nie udało się odczytać tego pliku jako arkusza.",
+  "error.translation.importTooLarge": "Ten arkusz ma {rows, plural, one {# wiersz} few {# wiersze} many {# wierszy} other {# wiersza}}; przyjmowanych jest najwyżej {limit}.",
+  "error.translation.importWrongColumns": "Pierwszy wiersz arkusza musi zawierać kolumny: {expected}.",
+  "error.translation.importDuplicateKey": "Ten klucz jest w pliku więcej niż raz.",
+  "error.translation.importRejected": "Nic nie zaimportowano: plik ma {count, plural, one {# błąd} few {# błędy} many {# błędów} other {# błędu}}.",
+  "error.translation.unattributableAuthor": "Token nie zawiera nazwy użytkownika, więc nie można przypisać autora zmiany.",
+  "permission.translations.read": "Podgląd tekstów aplikacji i tego, co zostało zmienione.",
+  "permission.translations.edit": "Zmiana tekstów wyświetlanych przez aplikację."
+}

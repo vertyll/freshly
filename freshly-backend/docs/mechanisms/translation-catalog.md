@@ -1,6 +1,6 @@
 # Translation catalog
 
-Text is data, not a build artifact. Modules declare defaults in code; an administrator
+Text is data, not a build artifact. Modules ship defaults in files; an administrator
 overrides them at runtime; a redeployment never touches an override.
 
 ---
@@ -12,14 +12,15 @@ owns it, adding a key means editing a file five modules also touch, and — the 
 changing a sentence requires a deployment. A typo in a user-facing error sits there until the
 next release.
 
-Here the defaults are declared per module in code and stored, and an administrator's edit is
-a separate layer on top. There are no properties files.
+Here each module ships its defaults in files of its own, `i18n/<context>/<language>.json`, which are stored at start-up,
+and an administrator's edit is a separate layer on top. The files hold text only, so a translator can work on them
+without reading Java, and the context is in the path because every module is on one classpath.
 
 ## The two layers
 
 |             | Source                                                         | Overwritten at start-up |
 |-------------|----------------------------------------------------------------|-------------------------|
-| `defaults`  | the owning module's `TranslationCatalogue`, in code            | **yes, always**         |
+| `defaults`  | the owning module's `i18n/<context>/<language>.json`           | **yes, always**         |
 | `overrides` | an administrator, through `PUT /translations/{key}/{language}` | **never**               |
 
 Resolution is `override → default`, and the client shows the key itself when there is neither. A missing text shows
@@ -41,7 +42,7 @@ Collapsing these into one map is the obvious simplification, and it destroys the
 The first time somebody fixes a typo in the UI and the next release silently reverts it,
 nobody edits anything again.
 
-Keeping them apart also buys the other direction: improving the source text in code still
+Keeping them apart also buys the other direction: improving the text in the files still
 reaches everyone who has not overridden that key.
 
 ## Outdated overrides
@@ -158,6 +159,7 @@ platform/shared-lang/i18n/
 └── TranslationMigrationOperations  rename, retire, reassign
 
 platform/shared-web/i18n/
+├── TranslationFiles              reads `i18n/<context>/<language>.json`, refusing a key written twice
 └── PlatformTranslationCatalogue  the platform's own keys
 
 modules/translation/
@@ -170,8 +172,8 @@ modules/translation/
 The platform does not depend on the module, and `platformDoesNotDependOnAnyModule` enforces it: it declares its own
 keys through the same SPI as every module, and never asks for a text.
 
-Each context declares its own keys in its own `*TranslationCatalogue`, exactly as it
-declares its own permissions. Adding a key touches one module.
+Each context keeps its own keys in its own `i18n/<context>` files, which its `*TranslationCatalogue` names, exactly as
+it declares its own permissions. Adding a key touches one module.
 
 ## The API
 

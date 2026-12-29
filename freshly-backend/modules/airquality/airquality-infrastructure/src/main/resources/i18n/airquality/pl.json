@@ -1,0 +1,10 @@
+{
+  "error.airquality.dataNotFound": "Nie znaleziono danych dla podanych kryteriów",
+  "error.airquality.invalidCoordinates": "Te współrzędne nie leżą na kuli ziemskiej.",
+  "error.airquality.invalidDateRange": "Nieprawidłowy zakres dat: data początkowa musi być wcześniejsza niż końcowa",
+  "error.airquality.providerUnavailable": "Serwis jakości powietrza jest niedostępny. Spróbuj za chwilę.",
+  "error.airquality.providerResponseInvalid": "Serwis jakości powietrza zwrócił dane, których nie da się odczytać.",
+  "error.airquality.stationNotFound": "Nie znaleziono stacji monitoringu powietrza",
+  "permission.airquality.sync": "Ręczne uruchomienie synchronizacji pomiarów, poza harmonogramem.",
+  "permission.airquality.purge": "Usuwanie pomiarów starszych niż okres przechowywania."
+}

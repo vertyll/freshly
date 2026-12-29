@@ -54,6 +54,7 @@ Application with air quality data from IoT sensors.
 
 - Docker for development environment.
 - PMD for static code analysis.
+- Spectral for linting the OpenAPI description.
 - SpotBugs for static code analysis.
 - JSpecify for null-safety annotations.
 - NullAway for null-safety checks.

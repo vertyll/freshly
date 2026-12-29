@@ -14,6 +14,6 @@ public record OverrideTranslationRequestDto(@NotBlank @Size(max = 4000) String t
         String author,
         @Nullable Long expectedVersion
     ) {
-        return new OverrideTranslationCommand(key, language, text, author, expectedVersion);
+        return new OverrideTranslationCommand(key, language, text.strip(), author, expectedVersion);
     }
 }

@@ -1,0 +1,16 @@
+{
+  "error.user.alreadyActive": "User is already active",
+  "error.user.alreadyExists": "User already exists",
+  "error.user.alreadyInactive": "User is already inactive",
+  "error.user.notFound": "User not found",
+  "error.user.rolesEmpty": "User must have at least one role",
+  "error.user.selfDeactivation": "Cannot deactivate your own account",
+  "permission.users.read": "See the list of users and their details.",
+  "permission.users.create": "Add a user record.",
+  "permission.users.update": "Change a user's details.",
+  "permission.users.delete": "Remove a user record.",
+  "permission.users.activate": "Let a user sign in again.",
+  "permission.users.deactivate": "Stop a user signing in.",
+  "permission.users.manageRoles": "Assign roles, which is what decides everything else a person may do.",
+  "error.user.unknownRoles": "No such role in the identity provider: {roles}"
+}

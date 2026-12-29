@@ -15,8 +15,8 @@ must touch exactly one of them.
 
 ## The distinction everything rests on
 
-A key has two independent sets of text: `defaults` from the owning module's code, rewritten at every start-up, and
-`overrides` from an administrator, never touched by a deployment. Why, and how a key resolves, is in
+A key has two independent sets of text: `defaults` from the owning module's `i18n` files, rewritten at every start-up,
+and `overrides` from an administrator, never touched by a deployment. Why, and how a key resolves, is in
 [Translations](../../docs/mechanisms/translation-catalog.md#the-two-layers).
 
 `TranslationRegistrationServiceTest` pins this at the orchestration level and `TranslationKeyTest` at the aggregate

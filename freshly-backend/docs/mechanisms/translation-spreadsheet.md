@@ -33,7 +33,7 @@ A row whose key no module declares, or whose key is in the file twice, is an err
 
 The second line is the one worth dwelling on. Export writes the effective text, so a file that
 is downloaded and re-uploaded unchanged would otherwise turn **every default in the catalog
-into an override** in one request. From then on, improving the source text in code would
+into an override** in one request. From then on, improving the text in the files would
 never reach anyone. Treating "same as the default" as "no override" is what makes a round trip
 a no-op.
 

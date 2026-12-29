@@ -22,7 +22,7 @@ class OpenApiModels {
     ModelResolver modelResolver() {
         return new ModelResolver(
             JsonMapper.builder().propertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE).build()
-        );
+        ).openapi31(true);
     }
 
     /** The values of these may grow without the API being broken; a client has a default for one it does not know. */

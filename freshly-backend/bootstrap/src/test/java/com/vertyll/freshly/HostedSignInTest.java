@@ -134,7 +134,7 @@ class HostedSignInTest {
         assertThat(users.findUser(SUBJECT)).isPresent();
         assertThat(browser.send(mvc.get().uri("/auth/session"))).hasStatusOk()
             .bodyJson()
-            .extractingPath("$.email")
+            .extractingPath("$.user.email")
             .isEqualTo(EMAIL);
         assertThat(browser.send(mvc.get().uri(USER_PATH))).hasStatusOk();
         assertThat(mvc.get().uri(USER_PATH)).hasStatus(HttpStatus.UNAUTHORIZED);

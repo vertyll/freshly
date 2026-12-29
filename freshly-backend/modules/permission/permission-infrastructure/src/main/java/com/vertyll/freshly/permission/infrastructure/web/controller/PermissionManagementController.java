@@ -29,9 +29,11 @@ import com.vertyll.freshly.web.security.ScopedToCaller;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.headers.Header;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 
 @RestController
+@Tag(name = "Permissions", description = "What each role may do")
 @RequestMapping("/permissions")
 @RequiredArgsConstructor
 public class PermissionManagementController {

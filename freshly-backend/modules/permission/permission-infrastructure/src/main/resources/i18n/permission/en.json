@@ -1,0 +1,7 @@
+{
+  "error.permission.blankRole": "A role name is required.",
+  "error.permission.unknownPermission": "No module declares that permission.",
+  "permission.permissions.read": "See which role holds which permission.",
+  "permission.permissions.manage": "Change what a role may do, including taking permissions away.",
+  "error.permission.roleNotFound": "That role holds no permissions here."
+}

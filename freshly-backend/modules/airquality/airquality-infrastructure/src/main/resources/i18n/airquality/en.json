@@ -1,0 +1,10 @@
+{
+  "error.airquality.dataNotFound": "Air quality data not found for the specified criteria",
+  "error.airquality.invalidCoordinates": "Those coordinates are not on the globe.",
+  "error.airquality.invalidDateRange": "Invalid date range: start date must be before end date",
+  "error.airquality.providerUnavailable": "The air quality service is unavailable. Try again shortly.",
+  "error.airquality.providerResponseInvalid": "The air quality service returned data that could not be read.",
+  "error.airquality.stationNotFound": "Air quality station not found",
+  "permission.airquality.sync": "Run the measurement sync by hand, outside its schedule.",
+  "permission.airquality.purge": "Delete measurements older than the retention window."
+}

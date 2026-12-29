@@ -20,7 +20,7 @@ import java.util.Map;
  *
  * <p>
  * Defaults, by contrast, <em>are</em> overwritten on every start-up, so improving the
- * source text in code reaches everyone who has not overridden it.
+ * text in the files reaches everyone who has not overridden it.
  */
 public interface TranslationCatalogue {
 

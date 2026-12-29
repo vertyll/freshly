@@ -27,9 +27,11 @@ import com.vertyll.freshly.web.security.PublicEndpoint;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 
 @RestController
+@Tag(name = "Authentication", description = "The session of the signed-in person")
 @RequestMapping(AuthController.PATH)
 @RequiredArgsConstructor
 public class AuthController {

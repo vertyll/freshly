@@ -6,6 +6,7 @@ dependencies {
     api(project(":modules:useraccess:useraccess-application"))
 
     implementation(libs.bundles.spring.boot.starters.oauth)
+    implementation(libs.spring.boot.starter.restclient)
     implementation(libs.spring.boot.starter.security)
     implementation(libs.springdoc.openapi.starter.webmvc.ui)
 

@@ -30,9 +30,11 @@ import com.vertyll.freshly.translation.infrastructure.spreadsheet.TranslationSpr
 import com.vertyll.freshly.web.security.RequirePermission;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 
 @RestController
+@Tag(name = "Translation spreadsheets", description = "Exporting and importing the texts as a spreadsheet")
 @RequestMapping("/translations")
 @RequiredArgsConstructor
 public class TranslationSpreadsheetController {

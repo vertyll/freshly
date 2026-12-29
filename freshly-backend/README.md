@@ -40,7 +40,7 @@ registrar populate their collections on first boot.
 a transaction, and multi-document transactions are not available on a standalone server — so a
 standalone one starts and then fails at the first write. `docker-compose.local.yml` starts it as
 one, together with Redis for the sign-in sessions, Keycloak (realm and client secrets from
-`docker/keycloak/realm-export.json`) and maildev, which receives Keycloak's e-mails:
+`keycloak/realm-export.json`) and maildev, which receives Keycloak's e-mails:
 
 ```bash
 docker compose -f ../docker-compose.local.yml up -d   # Mongo :27017, Redis :6379, Keycloak :9000, maildev :1025/:1080
@@ -62,8 +62,8 @@ holds only `${...}` references to the environment.
 
 What the application waits for is bounded in `application.yml`: MongoDB acknowledges a write once a majority of the
 replica set holds it, and connecting, choosing a server and reading a reply have timeouts (`application.mongodb`);
-Redis commands and connections have `spring.data.redis.timeout` and `connect-timeout`; Keycloak has
-`application.keycloak.connect-timeout` and `read-timeout`. Requests run on virtual threads.
+Redis commands and connections have `spring.data.redis.timeout` and `connect-timeout`; Keycloak has the timeouts of
+`spring.http.clients`, and GIOŚ its own, `application.airquality.gios`. Requests run on virtual threads.
 
 ## Production
 
@@ -100,6 +100,13 @@ that touches `platform/`.
 An air quality level may gain a value without the API being broken, so the OpenAPI description lists the values as
 `examples` after the words "Extensible enum.", not as a closed `enum`: a client has a default for one it does not
 know. `OpenEnumerations` does it, for the types `OpenApiModels` names.
+
+`ApiDescriptionTest` writes the description to `bootstrap/build/openapi/openapi.json`, and CI lints it with Spectral
+by the rules in `config/spectral/ruleset.yaml`, most of which follow the Zalando guidelines. By hand, after the tests:
+
+```bash
+npx --yes @stoplight/spectral-cli@6.17.1 lint bootstrap/build/openapi/openapi.json --ruleset config/spectral/ruleset.yaml --fail-severity warn
+```
 
 ## Verifying the architecture
 

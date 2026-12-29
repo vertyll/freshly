@@ -30,7 +30,7 @@ with it. Every controller therefore sees the same thing — a Keycloak JWT check
 server — whether the caller is a browser with a session or a client with a bearer token.
 
 Every call to Keycloak — the code exchange, the refresh, the revocation, the admin client and the key sets behind the
-token decoders — has the connect and read timeouts of `application.keycloak.connect-timeout` and `read-timeout`.
+token decoders — has the connect and read timeouts of `spring.http.clients`.
 
 ## The shape
 
@@ -60,7 +60,7 @@ after the link is opened.
 ## The sign-in pages
 
 Keycloak draws the sign-in, sign-up, password reset and second-factor pages, and the mails it sends, with the theme in
-[`docker/keycloak/themes/freshly`](../../../docker/keycloak/themes/freshly), so they carry Freshly's name and legal
+[`keycloak/themes/freshly`](../../../keycloak/themes/freshly), so they carry Freshly's name and legal
 pages:
 
 | Part                      | Holds                                                                                 |
@@ -76,7 +76,7 @@ in the browser for Keycloak's address. A realm that turns dark mode off gets the
 
 `template.ftl` is a copy of `keycloak.v2`'s own, changed only where it says `Changed from keycloak.v2`. Keycloak builds
 its pages from that template, so after an upgrade of Keycloak the copy is compared with the new release's and brought up
-to date. The Keycloak theme workflow does the comparison: `docker/keycloak/check-template.sh` fails when the template in
+to date. The Keycloak theme workflow does the comparison: `keycloak/check-template.sh` fails when the template in
 the Keycloak image of `docker-compose.local.yml` is not the one the copy was made from, recorded as
 `parentTemplateSha256` in `theme.properties`, which changes with the copy. The colors are neutral ones, as the API has
 no front-end of its own. A mail's colors are written as hex, since mail clients read neither `oklch()` nor
@@ -84,8 +84,8 @@ no front-end of its own. A mail's colors are written as hex, since mail clients 
 
 The realm names the theme in `loginTheme` and `emailTheme`. Locally, compose mounts the folder into Keycloak. A Keycloak
 that serves several applications, each in its own realm, takes it as a JAR in `/opt/keycloak/providers`:
-`docker/keycloak/build-theme.sh` writes `docker/keycloak/target/freshly-keycloak-theme.jar`, and
-`docker/keycloak/Dockerfile` builds an image holding it in `/themes`, which the Keycloak theme workflow publishes on a
+`keycloak/build-theme.sh` writes `keycloak/target/freshly-keycloak-theme.jar`, and
+`keycloak/Dockerfile` builds an image holding it in `/themes`, which the Keycloak theme workflow publishes on a
 `keycloak-theme-v*` tag.
 
 ## Mechanisms

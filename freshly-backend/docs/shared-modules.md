@@ -133,8 +133,9 @@ missing cache throws at the first call rather than at start-up.
 ### `TranslationCatalogue`
 
 Text is stored by the `translation` context, and every module, the platform included, ships some. `shared-lang`
-declares `TranslationCatalogue`, each module implements it with its own defaults, and the context collects them, without
-anything central to edit. The platform never reads a text back: it answers with keys, and the client translates them.
+declares `TranslationCatalogue`, each module implements it with the defaults in its own `i18n/<context>` files, which
+`TranslationFiles` of `shared-web` reads, and the context collects them, without anything central to edit. The
+platform never reads a text back: it answers with keys, and the client translates them.
 
 ### Permissions are per context; roles are not
 

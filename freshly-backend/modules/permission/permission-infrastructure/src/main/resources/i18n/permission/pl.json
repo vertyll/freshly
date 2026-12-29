@@ -1,0 +1,7 @@
+{
+  "error.permission.blankRole": "Nazwa roli jest wymagana.",
+  "error.permission.unknownPermission": "Żaden moduł nie deklaruje takiego uprawnienia.",
+  "permission.permissions.read": "Podgląd, która rola ma które uprawnienie.",
+  "permission.permissions.manage": "Zmiana tego, co może robić dana rola, łącznie z odbieraniem uprawnień.",
+  "error.permission.roleNotFound": "Ta rola nie ma tu żadnych uprawnień."
+}

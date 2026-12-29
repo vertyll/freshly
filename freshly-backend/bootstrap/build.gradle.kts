@@ -46,3 +46,8 @@ tasks.bootJar {
 tasks.jar {
     enabled = false
 }
+
+// The description of the API that a test writes out, for the linter; an output, so that the build cache keeps it.
+tasks.test {
+    outputs.dir(layout.buildDirectory.dir("openapi"))
+}

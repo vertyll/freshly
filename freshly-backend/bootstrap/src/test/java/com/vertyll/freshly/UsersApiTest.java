@@ -10,6 +10,8 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -139,18 +141,35 @@ class UsersApiTest {
             .isEqualTo("limit");
     }
 
-    @Test
-    void aRejectedFieldIsNamedAsTheClientSentIt() {
+    @ParameterizedTest
+    @ValueSource(
+        strings = {
+            "{\"active\": true, \"roles\": [\"USER\"]}",
+            "{\"keycloak_user_id\": null, \"active\": true, \"roles\": [\"USER\"]}"
+        }
+    )
+    void aRequiredFieldLeftOutOrNullIsNamedAsTheClientWouldSendIt(String body) {
         assertThat(
             mvc.post()
                 .uri("/users")
                 .header("Authorization", "Bearer " + ADMINISTRATOR)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"active\": true, \"roles\": [\"USER\"]}")
+                .content(body)
         ).hasStatus(HttpStatus.BAD_REQUEST)
             .bodyJson()
             .extractingPath("$.fields[0].field")
             .isEqualTo("keycloak_user_id");
+    }
+
+    @Test
+    void aYesOrNoLeftOutIsRefusedRatherThanTakenForNo() {
+        assertThat(
+            mvc.post()
+                .uri("/users")
+                .header("Authorization", "Bearer " + ADMINISTRATOR)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"keycloak_user_id\": \"%s\", \"roles\": [\"USER\"]}".formatted(UUID.randomUUID()))
+        ).hasStatus(HttpStatus.BAD_REQUEST).bodyJson().extractingPath("$.fields[0].field").isEqualTo("active");
     }
 
     private MvcTestResult create(UUID user) {

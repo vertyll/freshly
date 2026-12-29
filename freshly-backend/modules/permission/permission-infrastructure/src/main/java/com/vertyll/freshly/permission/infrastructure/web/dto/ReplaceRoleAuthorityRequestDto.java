@@ -8,7 +8,7 @@ import org.jspecify.annotations.Nullable;
 
 import com.vertyll.freshly.permission.application.command.ReplaceRoleAuthorityCommand;
 
-public record ReplaceRoleAuthorityRequestDto(boolean unrestricted, @NotNull Set<String> permissions) {
+public record ReplaceRoleAuthorityRequestDto(@NotNull Boolean unrestricted, @NotNull Set<String> permissions) {
     public ReplaceRoleAuthorityCommand toCommand(String role, @Nullable Long expectedVersion) {
         return new ReplaceRoleAuthorityCommand(role, unrestricted, permissions, expectedVersion);
     }

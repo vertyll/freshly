@@ -10,9 +10,11 @@ import com.vertyll.freshly.useraccess.application.security.UserAccessPermission;
 import com.vertyll.freshly.web.security.RequirePermission;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 
 @RestController
+@Tag(name = "Roles", description = "The roles a person can be given")
 @RequestMapping("/roles")
 @RequiredArgsConstructor
 public class RoleDirectoryController {

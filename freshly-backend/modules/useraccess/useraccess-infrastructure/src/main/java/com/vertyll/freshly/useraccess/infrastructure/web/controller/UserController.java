@@ -41,9 +41,11 @@ import com.vertyll.freshly.web.security.RequirePermission;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.headers.Header;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 
 @RestController
+@Tag(name = "Users", description = "The people who may use the application")
 @RequestMapping("/users")
 @RequiredArgsConstructor
 public class UserController {

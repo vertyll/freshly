@@ -53,7 +53,7 @@ checkboxes.
 
 **A description is a translation key**, not a sentence. `users:read` always describes itself as
 `permission.users.read`, and `users:manage-roles` as `permission.users.manageRoles`, derived rather than declared so
-it cannot be forgotten or drift, and the text lives in the owning module's `TranslationCatalogue` like everything else
+it cannot be forgotten or drift, and the text lives in the owning module's `i18n` files like everything else
 an administrator reads. A build test fails if any permission has no text in some supported language.
 
 ## Decisions worth knowing

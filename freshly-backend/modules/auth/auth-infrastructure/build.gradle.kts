@@ -9,6 +9,7 @@ dependencies {
     implementation(project(":platform:shared-security"))
 
     implementation(libs.jackson.annotations)
+    implementation(libs.spring.boot.starter.restclient)
     implementation(libs.spring.boot.starter.security)
     implementation(libs.spring.boot.starter.data.redis)
     implementation(libs.bundles.spring.boot.starters.oauth)

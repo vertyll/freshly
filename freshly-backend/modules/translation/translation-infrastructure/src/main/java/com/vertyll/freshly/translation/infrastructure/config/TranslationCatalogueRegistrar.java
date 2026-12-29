@@ -2,6 +2,7 @@ package com.vertyll.freshly.translation.infrastructure.config;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import org.springframework.boot.ApplicationRunner;
@@ -31,8 +32,9 @@ public class TranslationCatalogueRegistrar {
             int total = 0;
 
             for (TranslationCatalogue catalogue : catalogues) {
-                total += registration.registerDefaults(catalogue.context(), catalogue.defaults());
-                declaredKeys.addAll(catalogue.defaults().keySet());
+                Map<String, Map<String, String>> defaults = catalogue.defaults();
+                total += registration.registerDefaults(catalogue.context(), defaults);
+                declaredKeys.addAll(defaults.keySet());
             }
 
             log.info("Registered {} translation keys from {} catalogues", total, catalogues.size());

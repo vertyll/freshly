@@ -7,6 +7,10 @@ spring:
     property-naming-strategy: SNAKE_CASE
     deserialization:
       fail-on-unknown-properties: true
+  http:
+    clients:
+      connect-timeout: 5s
+      read-timeout: 10s
   mvc:
     problemdetails:
       enabled: true
@@ -101,8 +105,6 @@ application:
     key-prefix: freshly
   keycloak:
     client-id: freshly-app-client
-    connect-timeout: 5s
-    read-timeout: 10s
     admin:
       client-id: freshly-service-account
   airquality:

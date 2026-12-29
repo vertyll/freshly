@@ -33,9 +33,11 @@ import com.vertyll.freshly.web.security.PublicEndpoint;
 import com.vertyll.freshly.web.security.RequirePermission;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 
 @RestController
+@Tag(name = "Air quality", description = "The measuring stations and what they measure")
 @RequestMapping("/air-quality")
 @RequiredArgsConstructor
 @Validated

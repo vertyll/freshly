@@ -1,16 +1,17 @@
 package com.vertyll.freshly.auth.infrastructure.keycloak;
 
-import java.net.http.HttpClient;
 import java.time.Clock;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.http.client.ClientHttpRequestFactoryBuilder;
+import org.springframework.boot.http.client.HttpClientSettings;
 import org.springframework.boot.security.oauth2.server.resource.autoconfigure.JwkSetUriJwtDecoderBuilderCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatusCode;
-import org.springframework.http.client.JdkClientHttpRequestFactory;
+import org.springframework.http.client.ClientHttpRequestFactory;
 import org.springframework.http.converter.FormHttpMessageConverter;
 import org.springframework.security.oauth2.client.DelegatingOAuth2AuthorizedClientProvider;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClientManager;
@@ -53,34 +54,25 @@ import static java.util.Objects.requireNonNull;
  * <p>
  * Every call to Keycloak — the code exchange, the refresh, the revocation, and the
  * discovery and key-set requests behind the access-token and ID-token decoders — goes
- * through one {@link HttpClient} with {@code application.keycloak.connect-timeout} and
- * {@code read-timeout}, so a Keycloak that stops answering fails a request instead of
- * holding its thread forever.
+ * through one HTTP client with the timeouts of {@code spring.http.clients}, so a Keycloak
+ * that stops answering fails a request instead of holding its thread forever.
  */
 @Configuration
 public class KeycloakConfig {
     public static final String KEYCLOAK_REST_CLIENT = "keycloakRestClient";
     public static final String REGISTRATION_ID = "keycloak";
-    private static final String KEYCLOAK_HTTP_CLIENT = "keycloakHttpClient";
     private static final String KEYCLOAK_REQUEST_FACTORY = "keycloakRequestFactory";
 
-    @Bean(name = KEYCLOAK_HTTP_CLIENT, destroyMethod = "close")
-    HttpClient keycloakHttpClient(KeycloakProperties keycloak) {
-        return HttpClient.newBuilder().connectTimeout(keycloak.connectTimeout()).build();
-    }
-
     @Bean(KEYCLOAK_REQUEST_FACTORY)
-    JdkClientHttpRequestFactory keycloakRequestFactory(
-        KeycloakProperties keycloak,
-        @Qualifier(KEYCLOAK_HTTP_CLIENT) HttpClient httpClient
+    ClientHttpRequestFactory keycloakRequestFactory(
+        ClientHttpRequestFactoryBuilder<?> requestFactories,
+        HttpClientSettings httpClients
     ) {
-        JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
-        requestFactory.setReadTimeout(keycloak.readTimeout());
-        return requestFactory;
+        return requestFactories.build(httpClients);
     }
 
     @Bean(KEYCLOAK_REST_CLIENT)
-    RestClient keycloakRestClient(@Qualifier(KEYCLOAK_REQUEST_FACTORY) JdkClientHttpRequestFactory requestFactory) {
+    RestClient keycloakRestClient(@Qualifier(KEYCLOAK_REQUEST_FACTORY) ClientHttpRequestFactory requestFactory) {
         return RestClient.builder().requestFactory(requestFactory).build();
     }
 
@@ -93,7 +85,7 @@ public class KeycloakConfig {
     // https://github.com/spring-projects/spring-security/issues/19027
     @SuppressWarnings("removal")
     JwkSetUriJwtDecoderBuilderCustomizer keycloakKeySetTimeouts(
-        @Qualifier(KEYCLOAK_REQUEST_FACTORY) JdkClientHttpRequestFactory requestFactory
+        @Qualifier(KEYCLOAK_REQUEST_FACTORY) ClientHttpRequestFactory requestFactory
     ) {
         RestTemplate restOperations = new RestTemplate(requestFactory);
         return builder -> builder.restOperations(restOperations);
@@ -109,7 +101,7 @@ public class KeycloakConfig {
     // https://github.com/spring-projects/spring-security/issues/19027
     @SuppressWarnings("removal")
     JwtDecoderFactory<ClientRegistration> idTokenDecoderFactory(
-        @Qualifier(KEYCLOAK_REQUEST_FACTORY) JdkClientHttpRequestFactory requestFactory
+        @Qualifier(KEYCLOAK_REQUEST_FACTORY) ClientHttpRequestFactory requestFactory
     ) {
         RestTemplate restOperations = new RestTemplate(requestFactory);
         Map<String, JwtDecoder> decoders = new ConcurrentHashMap<>();
@@ -155,7 +147,7 @@ public class KeycloakConfig {
 
     @Bean
     OAuth2AccessTokenResponseClient<OAuth2AuthorizationCodeGrantRequest> authorizationCodeTokenResponseClient(
-        @Qualifier(KEYCLOAK_REQUEST_FACTORY) JdkClientHttpRequestFactory requestFactory
+        @Qualifier(KEYCLOAK_REQUEST_FACTORY) ClientHttpRequestFactory requestFactory
     ) {
         RestClientAuthorizationCodeTokenResponseClient client = new RestClientAuthorizationCodeTokenResponseClient();
         client.setRestClient(tokenEndpointClient(requestFactory));
@@ -164,7 +156,7 @@ public class KeycloakConfig {
 
     @Bean
     OAuth2AccessTokenResponseClient<OAuth2RefreshTokenGrantRequest> refreshTokenResponseClient(
-        @Qualifier(KEYCLOAK_REQUEST_FACTORY) JdkClientHttpRequestFactory requestFactory
+        @Qualifier(KEYCLOAK_REQUEST_FACTORY) ClientHttpRequestFactory requestFactory
     ) {
         RestClientRefreshTokenTokenResponseClient client = new RestClientRefreshTokenTokenResponseClient();
         client.setRestClient(tokenEndpointClient(requestFactory));
@@ -175,7 +167,7 @@ public class KeycloakConfig {
      * The token endpoint's client as Spring Security's own default builds it — its form and
      * token-response converters, its OAuth2 error handler — on the timed request factory.
      */
-    private static RestClient tokenEndpointClient(JdkClientHttpRequestFactory requestFactory) {
+    private static RestClient tokenEndpointClient(ClientHttpRequestFactory requestFactory) {
         OAuth2ErrorResponseErrorHandler oauth2Errors = new OAuth2ErrorResponseErrorHandler();
         return RestClient.builder()
             .requestFactory(requestFactory)
