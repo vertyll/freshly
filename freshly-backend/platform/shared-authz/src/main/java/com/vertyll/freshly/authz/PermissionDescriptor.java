@@ -1,5 +1,8 @@
 package com.vertyll.freshly.authz;
 
+import java.util.Locale;
+import java.util.regex.Pattern;
+
 /**
  * One capability a role may be granted.
  *
@@ -16,7 +19,10 @@ package com.vertyll.freshly.authz;
  */
 public interface PermissionDescriptor {
 
-    /** The stable wire form, e.g. {@code users:read}. Persisted; never renamed lightly. */
+    /**
+     * The stable wire form, in kebab-case, such as {@code users:read} or {@code users:manage-roles}. Persisted, so a
+     * new name comes with an entry in {@link PermissionCatalogue#renamed()}.
+     */
     String value();
 
     /** Which level this permission is decided at. */
@@ -32,6 +38,7 @@ public interface PermissionDescriptor {
      * Derived rather than declared, for two reasons. It cannot be forgotten, and it cannot
      * drift from the permission it describes — {@code users:read} is always
      * {@code permission.users.read}, so renaming one without the other is not expressible.
+     * A key is in camelCase, as every key is: {@code users:manage-roles} is {@code permission.users.manageRoles}.
      *
      * <p>
      * A key rather than a sentence because the panel is translated like everything else,
@@ -39,6 +46,9 @@ public interface PermissionDescriptor {
      * text in the application that an administrator could not correct.
      */
     default String descriptionKey() {
-        return "permission." + value().replace(':', '.');
+        String name = Pattern.compile("-([a-z])")
+            .matcher(value())
+            .replaceAll(letter -> letter.group(1).toUpperCase(Locale.ROOT));
+        return "permission." + name.replace(':', '.');
     }
 }

@@ -74,6 +74,13 @@ public class RoleAuthorityCommandService implements RoleAuthorityCommandUseCase 
     }
 
     @Override
+    public int renamePermissions(Map<String, String> newNames) {
+        List<RoleAuthority> renamed = roles.findAll().stream().filter(role -> role.rename(newNames)).toList();
+        renamed.forEach(roles::save);
+        return renamed.size();
+    }
+
+    @Override
     public int seedStockRoles(Collection<StockRole> stockRoles) {
         Set<String> declared = declaredPermissions();
         int applied = 0;

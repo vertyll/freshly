@@ -9,6 +9,7 @@ import com.vertyll.freshly.useraccess.application.port.inbound.query.RoleDirecto
 import com.vertyll.freshly.useraccess.application.security.UserAccessPermission;
 import com.vertyll.freshly.web.security.RequirePermission;
 
+import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 
 @RestController
@@ -19,6 +20,7 @@ public class RoleDirectoryController {
 
     @GetMapping
     @RequirePermission(UserAccessPermission.Values.USERS_MANAGE_ROLES)
+    @Operation(summary = "Get the roles a user can be given")
     public ListResponse<String> availableRoles() {
         return ListResponse.of(roles.availableRoles());
     }

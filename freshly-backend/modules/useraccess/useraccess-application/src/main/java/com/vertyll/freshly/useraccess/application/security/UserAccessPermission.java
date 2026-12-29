@@ -42,7 +42,7 @@ public enum UserAccessPermission implements PermissionDescriptor {
         public static final String USERS_DELETE = "users:delete";
         public static final String USERS_ACTIVATE = "users:activate";
         public static final String USERS_DEACTIVATE = "users:deactivate";
-        public static final String USERS_MANAGE_ROLES = "users:manageRoles";
+        public static final String USERS_MANAGE_ROLES = "users:manage-roles";
 
         private Values() {
         }

@@ -27,6 +27,9 @@ Each context also exposes a nested `Values` class of `static final` strings, so 
 controller names its own enum rather than writing the string by hand. A reflection
 test in each context asserts the enum and the constants match.
 
+A name is `<resource>:<action>` in kebab-case, such as `users:manage-roles`. Roles store it, so a new name is
+announced in the catalog's `renamed()`: at start-up the roles that hold the old one are given the new one.
+
 ## What the decision is made from
 
 `CallerRoles` — a set of role names — is the only input. It lives in `shared-authz`
@@ -48,11 +51,10 @@ a role holds (`If-Match` on the write).
 what each one may do. A panel needs both: one fills the left column, the other the
 checkboxes.
 
-**A description is a translation key**, not a sentence. `users:read` always describes
-itself as `permission.users.read`, derived rather than declared so it cannot be forgotten
-or drift, and the text lives in the owning module's `TranslationCatalogue` like everything
-else an administrator reads. A build test fails if any permission has no text in some
-supported language.
+**A description is a translation key**, not a sentence. `users:read` always describes itself as
+`permission.users.read`, and `users:manage-roles` as `permission.users.manageRoles`, derived rather than declared so
+it cannot be forgotten or drift, and the text lives in the owning module's `TranslationCatalogue` like everything else
+an administrator reads. A build test fails if any permission has no text in some supported language.
 
 ## Decisions worth knowing
 

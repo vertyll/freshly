@@ -2,7 +2,9 @@ package com.vertyll.freshly.permission.domain.model;
 
 import java.util.LinkedHashSet;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.jspecify.annotations.Nullable;
 
@@ -48,6 +50,19 @@ public final class RoleAuthority {
         unrestricted = nowUnrestricted;
         permissions.clear();
         permissions.addAll(newPermissions);
+    }
+
+    /** Gives the role the new name of each permission it holds by an old one, and says whether it held any. */
+    public boolean rename(Map<String, String> newNames) {
+        Set<String> renamed = permissions.stream()
+            .map(permission -> newNames.getOrDefault(permission, permission))
+            .collect(Collectors.toCollection(LinkedHashSet::new));
+        if (renamed.equals(permissions)) {
+            return false;
+        }
+        permissions.clear();
+        permissions.addAll(renamed);
+        return true;
     }
 
     public boolean holdsNothing() {

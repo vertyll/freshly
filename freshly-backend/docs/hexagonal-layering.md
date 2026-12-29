@@ -223,6 +223,9 @@ The endpoints keep to one shape:
   `@RequirePermission` and `@RequireAnyPermission`, and the problem document it refuses with. `uid` stands for anyone
   signed in, and `@PublicEndpoint` asks for nothing. A refusal of the endpoint's own, such as `409`, is an
   `@ApiResponse` on its method; the ones anyone expects are its `default` response.
+- An answer that carries an `ETag` or a `Location` names it in the `headers` of its `@ApiResponse`, which point to the
+  two headers `OperationDescriptions` describes once. A field or a parameter called `language` is given the format
+  `bcp47`.
 - An answer of 2 KB or more is compressed (`server.compression`). Tomcat leaves out one whose `ETag` is strong, so the
   tag of the translations is weak, `W/"…"`.
 - An identifier is a string in JSON, whatever the domain keeps; a path whose identifier is none answers `404`.

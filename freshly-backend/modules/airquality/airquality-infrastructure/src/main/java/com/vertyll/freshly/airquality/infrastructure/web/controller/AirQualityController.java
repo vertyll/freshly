@@ -32,6 +32,7 @@ import com.vertyll.freshly.web.http.PageQuery;
 import com.vertyll.freshly.web.security.PublicEndpoint;
 import com.vertyll.freshly.web.security.RequirePermission;
 
+import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 
 @RestController
@@ -50,12 +51,14 @@ public class AirQualityController {
 
     @GetMapping("/stations/{stationId}/current")
     @PublicEndpoint(PUBLIC_DATA)
+    @Operation(summary = "Get the latest measurement of a station")
     public MeasurementResponse current(@PathVariable int stationId) {
         return queries.currentFor(stationId);
     }
 
     @GetMapping("/stations/{stationId}/history")
     @PublicEndpoint(PUBLIC_DATA)
+    @Operation(summary = "Get the measurements of a station over the last days")
     public PagedResponse<MeasurementResponse> history(
         @PathVariable int stationId,
         @RequestParam(defaultValue = DEFAULT_DAYS) @Min(1) @Max(90) int days,
@@ -68,6 +71,7 @@ public class AirQualityController {
 
     @GetMapping("/stations/{stationId}/statistics")
     @PublicEndpoint(PUBLIC_DATA)
+    @Operation(summary = "Get the statistics of a station over the last days")
     public StatisticsResponse statistics(
         @PathVariable int stationId,
         @RequestParam(defaultValue = DEFAULT_DAYS) @Min(1) @Max(90) int days
@@ -77,6 +81,7 @@ public class AirQualityController {
 
     @GetMapping("/ranking")
     @PublicEndpoint(PUBLIC_DATA)
+    @Operation(summary = "Get the stations ranked by the quality of their air")
     public ListResponse<StationRankingResponse> ranking(
         @RequestParam(defaultValue = DEFAULT_DAYS) @Min(1) @Max(90) int days,
         @RequestParam(defaultValue = DEFAULT_LIMIT) @Min(RankingLimit.MIN) @Max(RankingLimit.MAX) int limit
@@ -86,6 +91,7 @@ public class AirQualityController {
 
     @GetMapping("/stations/nearby")
     @PublicEndpoint(PUBLIC_DATA)
+    @Operation(summary = "Get the stations within a radius of a point")
     public ListResponse<NearbyStationResponse> nearby(
         @RequestParam double latitude,
         @RequestParam double longitude,
@@ -98,12 +104,14 @@ public class AirQualityController {
 
     @PostMapping("/synchronizations")
     @RequirePermission(AirQualityPermission.Values.AIRQUALITY_SYNC)
+    @Operation(summary = "Fetch the measurements of every station now")
     public SyncReport synchronize() {
         return sync.syncAll();
     }
 
     @PostMapping("/purges")
     @RequirePermission(AirQualityPermission.Values.AIRQUALITY_PURGE)
+    @Operation(summary = "Remove the measurements past their retention")
     public PurgeReport purge() {
         return new PurgeReport(sync.purgeExpired());
     }

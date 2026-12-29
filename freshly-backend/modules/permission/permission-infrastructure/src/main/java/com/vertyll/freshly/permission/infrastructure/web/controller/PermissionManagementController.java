@@ -26,6 +26,8 @@ import com.vertyll.freshly.web.http.ETagUtil;
 import com.vertyll.freshly.web.security.RequirePermission;
 import com.vertyll.freshly.web.security.ScopedToCaller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.headers.Header;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import lombok.RequiredArgsConstructor;
 
@@ -38,24 +40,36 @@ public class PermissionManagementController {
 
     @GetMapping("/me")
     @ScopedToCaller("returns only the calling user's own permissions")
+    @Operation(summary = "Get the permissions of the caller")
     public ListResponse<String> myPermissions(CallerRoles caller) {
         return ListResponse.of(queries.permissionsOf(caller));
     }
 
     @GetMapping("/declared")
     @RequirePermission(PermissionAdminPermission.Values.PERMISSIONS_READ)
+    @Operation(summary = "Get every permission the modules declare")
     public ListResponse<PermissionModuleResponse> declaredPermissions() {
         return ListResponse.of(queries.declaredPermissions());
     }
 
     @GetMapping("/roles")
     @RequirePermission(PermissionAdminPermission.Values.PERMISSIONS_READ)
+    @Operation(summary = "Get the roles with their permissions")
     public ListResponse<RoleAuthorityResponse> roles() {
         return ListResponse.of(queries.listRoles());
     }
 
     @GetMapping("/roles/{role}")
     @RequirePermission(PermissionAdminPermission.Values.PERMISSIONS_READ)
+    @Operation(summary = "Get a role with its permissions")
+    @ApiResponse(
+        responseCode = "200",
+        description = "OK",
+        useReturnTypeSchema = true,
+        headers = {
+            @Header(name = HttpHeaders.ETAG, ref = "#/components/headers/ETag")
+        }
+    )
     public ResponseEntity<RoleAuthorityResponse> role(@PathVariable String role) {
         RoleAuthorityResponse found = queries.roleAuthority(role);
 
@@ -64,6 +78,15 @@ public class PermissionManagementController {
 
     @PutMapping("/roles/{role}")
     @RequirePermission(PermissionAdminPermission.Values.PERMISSIONS_MANAGE)
+    @Operation(summary = "Replace the permissions of a role")
+    @ApiResponse(
+        responseCode = "200",
+        description = "OK",
+        useReturnTypeSchema = true,
+        headers = {
+            @Header(name = HttpHeaders.ETAG, ref = "#/components/headers/ETag")
+        }
+    )
     public ResponseEntity<RoleAuthorityResponse> replaceRole(
         @PathVariable String role,
         @Valid @RequestBody ReplaceRoleAuthorityRequestDto request,
@@ -76,6 +99,7 @@ public class PermissionManagementController {
 
     @DeleteMapping("/roles/{role}")
     @RequirePermission(PermissionAdminPermission.Values.PERMISSIONS_MANAGE)
+    @Operation(summary = "Delete the permissions of a role")
     @ApiResponse(responseCode = "204", description = "No Content")
     public ResponseEntity<Void> deleteRole(@PathVariable String role) {
         commands.delete(role);

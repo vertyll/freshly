@@ -35,6 +35,7 @@ import com.vertyll.freshly.web.http.PageQuery;
 import com.vertyll.freshly.web.security.PublicEndpoint;
 import com.vertyll.freshly.web.security.RequirePermission;
 
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.headers.Header;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -60,6 +61,7 @@ public class TranslationController {
     /** A client asks each time whether the texts have changed, so that a changed one is not shown as it was. */
     @GetMapping(LANGUAGE_CODE)
     @PublicEndpoint("the sign-in page needs its labels before anyone can sign in")
+    @Operation(summary = "Get every text in one language")
     @ApiResponse(
         responseCode = "200",
         description = "The texts of the language.",
@@ -91,12 +93,14 @@ public class TranslationController {
 
     @GetMapping("/languages")
     @PublicEndpoint("a client needs the language list to offer a switcher")
+    @Operation(summary = "Get the languages the application has")
     public ListResponse<String> supportedLanguages() {
         return ListResponse.of(queries.supportedLanguages());
     }
 
     @GetMapping
     @RequirePermission(TranslationPermission.Values.TRANSLATIONS_READ)
+    @Operation(summary = "Get the translations by pages")
     public PagedResponse<TranslationEntry> list(
         @RequestParam(required = false) @Nullable String q,
         @RequestParam(required = false) @Nullable TranslationStatus status,
@@ -107,12 +111,22 @@ public class TranslationController {
 
     @GetMapping("/orphans")
     @RequirePermission(TranslationPermission.Values.TRANSLATIONS_READ)
+    @Operation(summary = "Get the translations whose key the application no longer has")
     public ListResponse<TranslationEntry> orphans() {
         return ListResponse.of(queries.orphans());
     }
 
     @PutMapping("/{key}/{language}")
     @RequirePermission(TranslationPermission.Values.TRANSLATIONS_EDIT)
+    @Operation(summary = "Replace the text of a key in one language")
+    @ApiResponse(
+        responseCode = "200",
+        description = "OK",
+        useReturnTypeSchema = true,
+        headers = {
+            @Header(name = HttpHeaders.ETAG, ref = "#/components/headers/ETag")
+        }
+    )
     public ResponseEntity<TranslationEntry> override(
         @AuthenticationPrincipal Jwt jwt,
         @PathVariable String key,
@@ -129,6 +143,15 @@ public class TranslationController {
 
     @DeleteMapping("/{key}/{language}")
     @RequirePermission(TranslationPermission.Values.TRANSLATIONS_EDIT)
+    @Operation(summary = "Restore the default text of a key in one language")
+    @ApiResponse(
+        responseCode = "200",
+        description = "OK",
+        useReturnTypeSchema = true,
+        headers = {
+            @Header(name = HttpHeaders.ETAG, ref = "#/components/headers/ETag")
+        }
+    )
     public ResponseEntity<TranslationEntry> clearOverride(@PathVariable String key, @PathVariable String language) {
         TranslationEntry updated = admin.clearOverride(key, language);
         bundles.invalidate();

@@ -29,6 +29,7 @@ import com.vertyll.freshly.translation.infrastructure.resolver.CachedTranslation
 import com.vertyll.freshly.translation.infrastructure.spreadsheet.TranslationSpreadsheet;
 import com.vertyll.freshly.web.security.RequirePermission;
 
+import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 
 @RestController
@@ -43,6 +44,7 @@ public class TranslationSpreadsheetController {
 
     @GetMapping("/export")
     @RequirePermission(TranslationPermission.Values.TRANSLATIONS_READ)
+    @Operation(summary = "Export the translations as a spreadsheet")
     public ResponseEntity<byte[]> export() {
         List<String> languages = queries.supportedLanguages();
         byte[] file = spreadsheet.write(languages, exports.exportRows());
@@ -58,6 +60,7 @@ public class TranslationSpreadsheetController {
 
     @PostMapping(path = "/imports", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @RequirePermission(TranslationPermission.Values.TRANSLATIONS_EDIT)
+    @Operation(summary = "Import the translations of a spreadsheet")
     public ImportResult importFile(@AuthenticationPrincipal Jwt jwt, @RequestParam("file") MultipartFile file) {
         List<String> languages = queries.supportedLanguages();
         List<ImportedRow> rows = rowsOf(file, languages);

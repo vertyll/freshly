@@ -1,6 +1,7 @@
 package com.vertyll.freshly.permission.infrastructure.config;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
@@ -24,6 +25,11 @@ public class PermissionSeeder {
         return _ -> {
             catalogues.forEach(PermissionSeeder::requireOwnPermissions);
 
+            Map<String, String> newNames = catalogues.stream()
+                .flatMap(catalogue -> catalogue.renamed().entrySet().stream())
+                .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue));
+            log.info("Renamed permissions: {} roles changed", roles.renamePermissions(newNames));
+
             Set<StockRole> stockRoles = catalogues.stream()
                 .flatMap(catalogue -> catalogue.stockRoles().stream())
                 .collect(Collectors.toUnmodifiableSet());
@@ -35,6 +41,12 @@ public class PermissionSeeder {
 
     private static void requireOwnPermissions(PermissionCatalogue catalogue) {
         Set<String> declared = catalogue.values();
+
+        if (!declared.containsAll(catalogue.renamed().values())) {
+            throw new IllegalStateException(
+                "The permissions of " + catalogue.context() + " are renamed to one that module does not declare"
+            );
+        }
 
         catalogue.stockRoles().forEach(stock -> {
             Set<String> unknown = stock.permissions()

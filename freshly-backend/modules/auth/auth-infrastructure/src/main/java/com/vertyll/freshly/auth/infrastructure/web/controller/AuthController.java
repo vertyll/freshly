@@ -24,6 +24,7 @@ import com.vertyll.freshly.auth.infrastructure.web.dto.SessionResponseDto;
 import com.vertyll.freshly.auth.infrastructure.web.session.FetchMetadata;
 import com.vertyll.freshly.web.security.PublicEndpoint;
 
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import lombok.RequiredArgsConstructor;
@@ -39,6 +40,7 @@ public class AuthController {
 
     @GetMapping("/session")
     @PublicEndpoint("answers 204 to a browser without a session, so it cannot require one")
+    @Operation(summary = "Get the signed-in user, or 204 without a session")
     @ApiResponse(responseCode = "200", description = "OK", useReturnTypeSchema = true)
     @ApiResponse(responseCode = "204", description = "Nobody is signed in.", content = @Content)
     public ResponseEntity<SessionResponseDto> session(@Nullable Authentication authentication) {
@@ -50,6 +52,7 @@ public class AuthController {
 
     @PostMapping("/logout")
     @PublicEndpoint("ends the session the browser holds, which an expired access token must not prevent")
+    @Operation(summary = "End the session here and at Keycloak")
     @ApiResponse(responseCode = "204", description = "No Content")
     public ResponseEntity<Void> logout(
         HttpServletRequest request,

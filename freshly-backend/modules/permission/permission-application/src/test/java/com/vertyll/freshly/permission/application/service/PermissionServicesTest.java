@@ -160,6 +160,25 @@ class PermissionServicesTest {
     }
 
     @Nested
+    @DisplayName("a renamed permission")
+    class Renamed {
+        private static final String OLD_NAME = "users:lookUp";
+
+        @Test
+        @DisplayName("stays with the roles that held it, and the others are left alone")
+        void isKept() {
+            roles.hold("SUPPORT", false, Set.of(OLD_NAME, DELETE));
+            roles.hold("EDITOR", false, Set.of(DELETE));
+
+            assertThat(commands.renamePermissions(Map.of(OLD_NAME, READ))).isEqualTo(1);
+
+            assertThat(queries.permissionsOf(CallerRoles.of(Set.of("SUPPORT"))))
+                .containsExactlyInAnyOrder(READ, DELETE);
+            assertThat(commands.renamePermissions(Map.of(OLD_NAME, READ))).isZero();
+        }
+    }
+
+    @Nested
     @DisplayName("stock roles")
     class StockRoles {
         @Test

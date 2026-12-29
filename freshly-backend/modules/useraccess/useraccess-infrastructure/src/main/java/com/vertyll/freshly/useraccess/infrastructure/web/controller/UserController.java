@@ -38,6 +38,8 @@ import com.vertyll.freshly.web.http.PageQuery;
 import com.vertyll.freshly.web.security.RequireAnyPermission;
 import com.vertyll.freshly.web.security.RequirePermission;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.headers.Header;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import lombok.RequiredArgsConstructor;
 
@@ -45,6 +47,8 @@ import lombok.RequiredArgsConstructor;
 @RequestMapping("/users")
 @RequiredArgsConstructor
 public class UserController {
+
+    private static final String ETAG_DESCRIPTION = "#/components/headers/ETag";
     private static final int USUAL_LIMIT = 20;
     private static final String MERGE_PATCH = "application/merge-patch+json";
 
@@ -56,7 +60,16 @@ public class UserController {
 
     @PostMapping
     @RequirePermission(UserAccessPermission.Values.USERS_CREATE)
-    @ApiResponse(responseCode = "201", description = "Created", useReturnTypeSchema = true)
+    @Operation(summary = "Add the account of a person")
+    @ApiResponse(
+        responseCode = "201",
+        description = "Created",
+        useReturnTypeSchema = true,
+        headers = {
+            @Header(name = HttpHeaders.ETAG, ref = ETAG_DESCRIPTION),
+            @Header(name = HttpHeaders.LOCATION, ref = "#/components/headers/Location")
+        }
+    )
     @ApiResponse(responseCode = "409", description = "The account has been added already.")
     public ResponseEntity<UserResponse> createUser(@Valid @RequestBody CreateUserRequestDto request) {
         UserResponse body = commands.createUser(request.toCommand());
@@ -68,6 +81,15 @@ public class UserController {
 
     @GetMapping("/{userId}")
     @RequirePermission(UserAccessPermission.Values.USERS_READ)
+    @Operation(summary = "Get a user")
+    @ApiResponse(
+        responseCode = "200",
+        description = "OK",
+        useReturnTypeSchema = true,
+        headers = {
+            @Header(name = HttpHeaders.ETAG, ref = ETAG_DESCRIPTION)
+        }
+    )
     public ResponseEntity<UserResponse> getUser(@PathVariable UUID userId) {
         UserResponse body = queries.getUser(userId);
 
@@ -76,6 +98,7 @@ public class UserController {
 
     @GetMapping
     @RequirePermission(UserAccessPermission.Values.USERS_READ)
+    @Operation(summary = "Get the users by pages")
     public PagedResponse<UserResponse> listUsers(@Valid PageQuery page) {
         return queries.listUsers(page.toPageRequest(USUAL_LIMIT));
     }
@@ -93,7 +116,15 @@ public class UserController {
             UserAccessPermission.Values.USERS_DEACTIVATE
         }
     )
-    @ApiResponse(responseCode = "200", description = "OK", useReturnTypeSchema = true)
+    @Operation(summary = "Activate or deactivate a user")
+    @ApiResponse(
+        responseCode = "200",
+        description = "OK",
+        useReturnTypeSchema = true,
+        headers = {
+            @Header(name = HttpHeaders.ETAG, ref = ETAG_DESCRIPTION)
+        }
+    )
     @ApiResponse(responseCode = "409", description = "The account is in that state already, or belongs to the caller.")
     public ResponseEntity<UserResponse> updateUser(
         @AuthenticationPrincipal Jwt jwt,
@@ -116,6 +147,15 @@ public class UserController {
 
     @PutMapping("/{userId}/roles")
     @RequirePermission(UserAccessPermission.Values.USERS_MANAGE_ROLES)
+    @Operation(summary = "Replace the roles of a user")
+    @ApiResponse(
+        responseCode = "200",
+        description = "OK",
+        useReturnTypeSchema = true,
+        headers = {
+            @Header(name = HttpHeaders.ETAG, ref = ETAG_DESCRIPTION)
+        }
+    )
     public ResponseEntity<UserResponse> replaceRoles(
         @PathVariable UUID userId,
         @Valid @RequestBody UpdateUserRolesRequestDto request,

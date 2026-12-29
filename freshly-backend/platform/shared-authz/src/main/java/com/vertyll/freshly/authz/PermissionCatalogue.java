@@ -1,6 +1,7 @@
 package com.vertyll.freshly.authz;
 
 import java.util.Collection;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -38,6 +39,17 @@ public interface PermissionCatalogue {
      */
     default Set<StockRole> stockRoles() {
         return Set.of();
+    }
+
+    /**
+     * The names this context's permissions had before, each with the one it has now.
+     *
+     * <p>
+     * The roles that hold an old name are given the new one at start-up, or they would lose the permission. Doing it
+     * again changes nothing, so an entry may stay for as long as a database with the old name may still be started.
+     */
+    default Map<String, String> renamed() {
+        return Map.of();
     }
 
     default Set<String> values() {

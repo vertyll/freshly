@@ -104,6 +104,14 @@ class ErrorMessageCoverageTest {
     }
 
     @Test
+    @DisplayName("every declared permission is named in kebab-case")
+    void everyPermissionIsNamedAlike() {
+        assertThat(permissionCatalogues()).flatExtracting(PermissionCatalogue::values)
+            .isNotEmpty()
+            .allSatisfy(name -> assertThat(name).matches("[a-z]+(-[a-z]+)*:[a-z]+(-[a-z]+)*"));
+    }
+
+    @Test
     @DisplayName("every declared permission has a description")
     void everyPermissionIsDescribed() {
         Map<String, Map<String, String>> declared = declaredDefaults();
