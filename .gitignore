@@ -18,7 +18,7 @@ replay_pid*.log
 !.env.example
 
 ### Keycloak theme ###
-/docker/keycloak/target/
+/keycloak/target/
 
 ### SonarQube ###
 .scannerwork/
