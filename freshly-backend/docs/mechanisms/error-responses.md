@@ -51,3 +51,4 @@ Every response, a refusal included, returns the id its request was followed by i
 the request has it, so whoever reports a fault can say which request it was. The id is the one the caller sent, if it is
 1 to 128 letters, digits and `/`, `+`, `_`, `-` or `=`, and a new UUID otherwise. `FlowIdFilter` in `shared-web`
 takes it before every other filter, and `logging.pattern.correlation` prints it before the name of the logger.
+What no request began, a run of a scheduled job, gets an id of its own from `FlowIdSchedulerCustomizer`.

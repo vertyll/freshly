@@ -67,9 +67,13 @@ public class TranslationController {
         description = "The texts of the language.",
         useReturnTypeSchema = true,
         headers = {
-            @Header(name = "ETag", description = "Changes with the texts.", schema = @Schema(type = "string")),
             @Header(
-                name = "Cache-Control",
+                name = HttpHeaders.ETAG,
+                description = "Changes with the texts.",
+                schema = @Schema(type = "string")
+            ),
+            @Header(
+                name = HttpHeaders.CACHE_CONTROL,
                 description = "Always no-cache: ask each time, with If-None-Match.",
                 schema = @Schema(type = "string")
             )

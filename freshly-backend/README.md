@@ -65,6 +65,29 @@ replica set holds it, and connecting, choosing a server and reading a reply have
 Redis commands and connections have `spring.data.redis.timeout` and `connect-timeout`; Keycloak has
 `application.keycloak.connect-timeout` and `read-timeout`. Requests run on virtual threads.
 
+## Production
+
+The image runs with the `prod` profile, which takes its settings from the environment:
+
+| Variable                                                                | Purpose                                                                                |
+|-------------------------------------------------------------------------|----------------------------------------------------------------------------------------|
+| `MONGO_HOST`, `MONGO_PORT`, `MONGO_DATABASE`, `MONGO_REPLICA_SET_NAME`  | MongoDB, reached over TLS                                                              |
+| `MONGO_USERNAME`, `MONGO_PASSWORD`, `MONGO_AUTH_DATABASE`               | its account, and the database that keeps it                                            |
+| `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD`                            | Redis, which holds the sessions, reached over TLS                                      |
+| `INTERNAL_CA_CERT`                                                      | the certificate those of MongoDB and Redis are verified against, `file:` before a path |
+| `KEYCLOAK_REALM_URL`                                                    | the realm at its public address                                                        |
+| `KEYCLOAK_BACKCHANNEL_REALM_URL`                                        | the same realm at Keycloak's in-cluster address                                        |
+| `KEYCLOAK_CLIENT_SECRET`                                                | the client that signs people in                                                        |
+| `KEYCLOAK_ADMIN_CLIENT_SECRET`                                          | the client that manages accounts                                                       |
+| `AUTH_CALLBACK_URL`, `AUTH_POST_LOGIN_URL`                              | where Keycloak returns and where it lands                                              |
+| `CORS_ALLOWED_ORIGINS`                                                  | the origins whose pages may call the API                                               |
+| `CURSOR_KEY`                                                            | the AES key that seals cursors: `openssl rand -base64 32`                              |
+| `API_PUBLIC_URL`                                                        | where clients reach the API, which the links between pages begin with                  |
+| `AIRQUALITY_SYNC_ENABLED`                                               | whether the measurements are fetched on a schedule                                     |
+| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | SMTP                                                                                   |
+
+None has a default, so the application does not start without one.
+
 ## API documentation
 
 ```bash
@@ -102,9 +125,9 @@ buys.
 
 `platform/` carries Javadoc and nothing else: it is a published language used by every
 module, and a caller reads it without reading the implementation. Modules, `bootstrap` and the
-build scripts carry no comments — a type, a method name and an error constant say what a
-paragraph would repeat, and a paragraph that drifts is worse than no paragraph. Decisions the
-code cannot state live in the module READMEs and `docs/`.
+build scripts carry a comment only where the code cannot say why it is as it is — a type, a
+method name and an error constant say what a paragraph would repeat, and a paragraph that drifts
+is worse than no paragraph. Wider decisions live in the module READMEs and `docs/`.
 
 ## Module boundaries
 

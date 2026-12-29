@@ -125,7 +125,7 @@ public class UserController {
             @Header(name = HttpHeaders.ETAG, ref = ETAG_DESCRIPTION)
         }
     )
-    @ApiResponse(responseCode = "409", description = "The account is in that state already, or belongs to the caller.")
+    @ApiResponse(responseCode = "409", description = "The account belongs to the caller, who cannot deactivate it.")
     public ResponseEntity<UserResponse> updateUser(
         @AuthenticationPrincipal Jwt jwt,
         CallerRoles caller,
