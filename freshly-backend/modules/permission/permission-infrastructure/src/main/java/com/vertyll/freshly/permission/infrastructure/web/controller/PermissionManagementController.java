@@ -26,6 +26,7 @@ import com.vertyll.freshly.web.http.ETagUtil;
 import com.vertyll.freshly.web.security.RequirePermission;
 import com.vertyll.freshly.web.security.ScopedToCaller;
 
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import lombok.RequiredArgsConstructor;
 
 @RestController
@@ -75,6 +76,7 @@ public class PermissionManagementController {
 
     @DeleteMapping("/roles/{role}")
     @RequirePermission(PermissionAdminPermission.Values.PERMISSIONS_MANAGE)
+    @ApiResponse(responseCode = "204", description = "No Content")
     public ResponseEntity<Void> deleteRole(@PathVariable String role) {
         commands.delete(role);
         return ResponseEntity.noContent().build();

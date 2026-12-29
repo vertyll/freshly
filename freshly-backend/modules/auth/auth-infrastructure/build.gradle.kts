@@ -13,4 +13,5 @@ dependencies {
     implementation(libs.spring.boot.starter.data.redis)
     implementation(libs.bundles.spring.boot.starters.oauth)
     implementation(libs.spring.boot.starter.security.oauth2.client)
+    implementation(libs.springdoc.openapi.starter.webmvc.ui)
 }

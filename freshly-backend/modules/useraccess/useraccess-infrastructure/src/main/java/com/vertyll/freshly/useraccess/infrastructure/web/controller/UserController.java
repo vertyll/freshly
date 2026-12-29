@@ -38,6 +38,7 @@ import com.vertyll.freshly.web.http.PageQuery;
 import com.vertyll.freshly.web.security.RequireAnyPermission;
 import com.vertyll.freshly.web.security.RequirePermission;
 
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import lombok.RequiredArgsConstructor;
 
 @RestController
@@ -55,6 +56,8 @@ public class UserController {
 
     @PostMapping
     @RequirePermission(UserAccessPermission.Values.USERS_CREATE)
+    @ApiResponse(responseCode = "201", description = "Created", useReturnTypeSchema = true)
+    @ApiResponse(responseCode = "409", description = "The account has been added already.")
     public ResponseEntity<UserResponse> createUser(@Valid @RequestBody CreateUserRequestDto request) {
         UserResponse body = commands.createUser(request.toCommand());
 
@@ -90,6 +93,8 @@ public class UserController {
             UserAccessPermission.Values.USERS_DEACTIVATE
         }
     )
+    @ApiResponse(responseCode = "200", description = "OK", useReturnTypeSchema = true)
+    @ApiResponse(responseCode = "409", description = "The account is in that state already, or belongs to the caller.")
     public ResponseEntity<UserResponse> updateUser(
         @AuthenticationPrincipal Jwt jwt,
         CallerRoles caller,

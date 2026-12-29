@@ -10,4 +10,5 @@ dependencies {
     implementation(libs.bundles.spring.boot.starters.oauth)
 
     implementation(libs.poi.ooxml)
+    implementation(libs.springdoc.openapi.starter.webmvc.ui)
 }

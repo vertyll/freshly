@@ -30,4 +30,9 @@ class OpenApiModels {
     ModelConverter openEnumerations() {
         return new OpenEnumerations(Set.of(AirQualityLevel.class));
     }
+
+    @Bean
+    OperationDescriptions operationDescriptions() {
+        return new OperationDescriptions();
+    }
 }
