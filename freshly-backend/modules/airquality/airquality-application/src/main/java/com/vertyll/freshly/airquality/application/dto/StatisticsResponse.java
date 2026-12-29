@@ -6,13 +6,14 @@ import java.util.Map;
 
 import org.jspecify.annotations.Nullable;
 
+import com.vertyll.freshly.airquality.domain.model.AirQualityLevel;
 import com.vertyll.freshly.airquality.domain.model.AirQualityStatistics;
 
 public record StatisticsResponse(
     StationReference station,
     Period period,
     int measurementCount,
-    @Nullable String dominantQualityLevel,
+    @Nullable AirQualityLevel dominantQualityLevel,
     Map<String, PollutantSummaryResponse> pollutants,
     Map<String, Integer> levelDistribution
 ) {
@@ -49,7 +50,7 @@ public record StatisticsResponse(
             new StationReference(String.valueOf(statistics.stationId()), statistics.stationName()),
             new Period(statistics.window().from(), statistics.window().to()),
             statistics.measurementCount(),
-            statistics.dominantLevel().map(Enum::name).orElse(null),
+            statistics.dominantLevel().orElse(null),
             pollutants,
             distribution
         );

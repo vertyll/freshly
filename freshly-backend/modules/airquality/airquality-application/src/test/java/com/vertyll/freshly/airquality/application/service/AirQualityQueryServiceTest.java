@@ -68,8 +68,8 @@ class AirQualityQueryServiceTest {
         MeasurementResponse current = service.currentFor(STATION.id());
 
         assertThat(current.station()).isEqualTo(new StationReference(String.valueOf(STATION.id()), STATION.name()));
-        assertThat(current.overallLevel()).isEqualTo("GOOD");
-        assertThat(current.indexLevels()).containsEntry("PM10", "GOOD");
+        assertThat(current.overallLevel()).isEqualTo(AirQualityLevel.GOOD);
+        assertThat(current.indexLevels()).containsEntry("PM10", AirQualityLevel.GOOD);
         assertThat(current.readings()).containsEntry("PM10", 12.5);
     }
 
@@ -97,7 +97,7 @@ class AirQualityQueryServiceTest {
     void statisticsNameTheDominantLevel() {
         StatisticsResponse statistics = service.statisticsFor(STATION.id(), WINDOW);
 
-        assertThat(statistics.dominantQualityLevel()).isEqualTo("BAD");
+        assertThat(statistics.dominantQualityLevel()).isEqualTo(AirQualityLevel.BAD);
         assertThat(statistics.pollutants()).containsOnlyKeys("PM10");
         assertThat(statistics.levelDistribution()).containsEntry("BAD", 2);
         assertThat(statistics.period().start()).isEqualTo(WINDOW.from());
@@ -120,7 +120,7 @@ class AirQualityQueryServiceTest {
         List<StationRankingResponse> ranking = service.ranking(WINDOW, RankingLimit.of(5));
 
         assertThat(ranking).containsExactly(
-            new StationRankingResponse(1, new RankedStation("1", "Kraków", "Kraków"), 12.5, "GOOD", 3)
+            new StationRankingResponse(1, new RankedStation("1", "Kraków", "Kraków"), 12.5, AirQualityLevel.GOOD, 3)
         );
     }
 

@@ -30,7 +30,8 @@ class ApiDescriptionTest {
                 "\"radius_km\"",
                 "\"default_text\"",
                 "\"x-api-id\"",
-                "\"x-audience\""
+                "\"x-audience\"",
+                "Extensible enum."
             )
             .doesNotContain("\"/api/", "\"keycloakUserId\"", "\"radiusKm\"", "\"defaultText\"");
     }

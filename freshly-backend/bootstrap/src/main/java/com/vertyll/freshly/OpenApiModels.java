@@ -1,9 +1,14 @@
 package com.vertyll.freshly;
 
+import java.util.Set;
+
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import com.vertyll.freshly.airquality.domain.model.AirQualityLevel;
+
+import io.swagger.v3.core.converter.ModelConverter;
 import io.swagger.v3.core.jackson.ModelResolver;
 import tools.jackson.databind.PropertyNamingStrategies;
 import tools.jackson.databind.json.JsonMapper;
@@ -18,5 +23,11 @@ class OpenApiModels {
         return new ModelResolver(
             JsonMapper.builder().propertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE).build()
         );
+    }
+
+    /** The values of these may grow without the API being broken; a client has a default for one it does not know. */
+    @Bean
+    ModelConverter openEnumerations() {
+        return new OpenEnumerations(Set.of(AirQualityLevel.class));
     }
 }

@@ -9,7 +9,7 @@ public record StationRankingResponse(
     int rank,
     RankedStation station,
     double averageScore,
-    @Nullable String dominantQualityLevel,
+    @Nullable AirQualityLevel dominantQualityLevel,
     int measurementCount
 ) {
 
@@ -17,7 +17,6 @@ public record StationRankingResponse(
     }
 
     public static StationRankingResponse from(StationRanking ranking) {
-        AirQualityLevel level = ranking.dominantQualityLevel();
         return new StationRankingResponse(
             ranking.rank(),
             new RankedStation(
@@ -26,7 +25,7 @@ public record StationRankingResponse(
                 ranking.station().city()
             ),
             ranking.averageScore(),
-            level == null ? null : level.name(),
+            ranking.dominantQualityLevel(),
             ranking.measurementCount()
         );
     }

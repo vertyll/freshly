@@ -44,3 +44,10 @@ them.
 
 No annotation carries a `message` attribute, so there is no
 `ValidationMessages_*.properties` to keep in step with anything.
+
+## The id of a request
+
+Every response, a refusal included, returns the id its request was followed by in `X-Flow-ID`, and every line logged for
+the request has it, so whoever reports a fault can say which request it was. The id is the one the caller sent, if it is
+1 to 128 letters, digits and `/`, `+`, `_`, `-` or `=`, and a new UUID otherwise. `FlowIdFilter` in `shared-web`
+takes it before every other filter, and `logging.pattern.correlation` prints it before the name of the logger.

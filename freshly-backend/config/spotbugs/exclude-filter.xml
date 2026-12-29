@@ -66,4 +66,10 @@
         <Class name="com.vertyll.freshly.web.paging.CursorWriter"/>
         <Bug pattern="SERVLET_QUERY_STRING"/>
     </Match>
+
+    <!-- FindSecBugs: the flow id is a header the caller sets; the filter checks its form before it is used -->
+    <Match>
+        <Class name="com.vertyll.freshly.web.http.FlowIdFilter"/>
+        <Bug pattern="SERVLET_HEADER"/>
+    </Match>
 </FindBugsFilter>

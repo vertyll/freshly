@@ -74,6 +74,10 @@ Redis commands and connections have `spring.data.redis.timeout` and `connect-tim
 The same site is published to GitHub Pages by `.github/workflows/javadoc.yml` on every push to `main`
 that touches `platform/`.
 
+An air quality level may gain a value without the API being broken, so the OpenAPI description lists the values as
+`examples` after the words "Extensible enum.", not as a closed `enum`: a client has a default for one it does not
+know. `OpenEnumerations` does it, for the types `OpenApiModels` names.
+
 ## Verifying the architecture
 
 ```bash
