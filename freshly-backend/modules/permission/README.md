@@ -38,7 +38,7 @@ produces one from a token, this context consumes one, and neither should import 
 other to name it.
 
 No Spring Security type reaches the application layer. `AuthenticationRoles` in
-`infrastructure/security` is the one place a token becomes role names; past it the
+`shared-security` is the one place a token becomes role names; past it the
 question is "does this set of strings grant this permission", which needs no framework
 to ask and no `Authentication` to test.
 
