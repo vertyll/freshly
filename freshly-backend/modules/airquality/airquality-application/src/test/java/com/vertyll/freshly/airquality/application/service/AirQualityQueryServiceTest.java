@@ -217,7 +217,7 @@ class AirQualityQueryServiceTest {
         }
 
         @Override
-        public List<StationDistance> findWithin(Coordinates centre, SearchRadius radius) {
+        public List<StationDistance> findWithin(Coordinates center, SearchRadius radius) {
             return List.of(new StationDistance(STATION, 1.0));
         }
     }

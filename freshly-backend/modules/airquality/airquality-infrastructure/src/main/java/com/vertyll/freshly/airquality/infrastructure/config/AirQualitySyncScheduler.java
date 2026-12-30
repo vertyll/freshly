@@ -25,7 +25,7 @@ public class AirQualitySyncScheduler {
     private final StationCache stations;
 
     @Scheduled(cron = HOURLY_AT_FORTY_PAST)
-    public void synchronise() {
+    public void synchronize() {
         SyncReport report;
         try {
             report = sync.syncAll();

@@ -77,7 +77,7 @@ class PermissionServicesTest {
 
         @Test
         @DisplayName("role names are matched without regard to case or padding")
-        void normalisesRoleNames() {
+        void normalizesRoleNames() {
             roles.hold("ADMIN", false, Set.of(READ));
 
             assertThat(queries.permits(CallerRoles.of(Set.of(" Admin ")), READ)).isTrue();

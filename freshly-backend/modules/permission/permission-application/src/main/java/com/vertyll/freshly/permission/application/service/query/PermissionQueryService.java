@@ -63,10 +63,10 @@ public class PermissionQueryService implements PermissionQueryUseCase {
 
     @Override
     public RoleAuthorityResponse roleAuthority(String role) {
-        String normalised = RoleAuthority.normalise(role);
-        return roles.findByRole(normalised)
+        String normalized = RoleAuthority.normalize(role);
+        return roles.findByRole(normalized)
             .map(RoleAuthorityResponse::from)
-            .orElseThrow(() -> new DomainException(PermissionError.ROLE_NOT_FOUND, Map.of("role", normalised)));
+            .orElseThrow(() -> new DomainException(PermissionError.ROLE_NOT_FOUND, Map.of("role", normalized)));
     }
 
     @Override

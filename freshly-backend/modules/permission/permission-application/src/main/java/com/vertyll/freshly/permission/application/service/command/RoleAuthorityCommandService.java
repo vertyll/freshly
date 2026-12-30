@@ -41,7 +41,7 @@ public class RoleAuthorityCommandService implements RoleAuthorityCommandUseCase 
     public RoleAuthorityResponse replace(ReplaceRoleAuthorityCommand command) {
         requireAllDeclared(command.permissions(), declaredPermissions());
 
-        String role = RoleAuthority.normalise(command.role());
+        String role = RoleAuthority.normalize(command.role());
         RoleAuthority authority = roles.findByRole(role).orElseGet(() -> RoleAuthority.create(role, false, Set.of()));
 
         VersionGuard.requireMatch(
@@ -64,13 +64,13 @@ public class RoleAuthorityCommandService implements RoleAuthorityCommandUseCase 
 
     @Override
     public void delete(String role) {
-        String normalised = RoleAuthority.normalise(role);
-        if (roles.findByRole(normalised).isEmpty()) {
-            throw new DomainException(PermissionError.ROLE_NOT_FOUND, Map.of(ROLE, normalised));
+        String normalized = RoleAuthority.normalize(role);
+        if (roles.findByRole(normalized).isEmpty()) {
+            throw new DomainException(PermissionError.ROLE_NOT_FOUND, Map.of(ROLE, normalized));
         }
 
-        roles.deleteByRole(normalised);
-        logger.info("Role {} holds nothing any more", normalised);
+        roles.deleteByRole(normalized);
+        logger.info("Role {} holds nothing any more", normalized);
     }
 
     @Override
@@ -86,7 +86,7 @@ public class RoleAuthorityCommandService implements RoleAuthorityCommandUseCase 
         int applied = 0;
 
         for (StockRole stock : stockRoles) {
-            String role = RoleAuthority.normalise(stock.role());
+            String role = RoleAuthority.normalize(stock.role());
             Optional<RoleAuthority> existing = roles.findByRole(role);
 
             if (existing.filter(found -> !found.holdsNothing()).isPresent()) {

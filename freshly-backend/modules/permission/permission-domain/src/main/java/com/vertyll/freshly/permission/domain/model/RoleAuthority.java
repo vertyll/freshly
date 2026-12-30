@@ -25,7 +25,7 @@ public final class RoleAuthority {
     private final Long version;
 
     private RoleAuthority(String role, boolean unrestricted, Set<String> permissions, @Nullable Long version) {
-        this.role = normalise(role);
+        this.role = normalize(role);
         this.unrestricted = unrestricted;
         this.permissions = new LinkedHashSet<>(requireNonNull(permissions, PERMISSIONS_NULL));
         this.version = version;
@@ -86,7 +86,7 @@ public final class RoleAuthority {
         return version;
     }
 
-    public static String normalise(String candidate) {
+    public static String normalize(String candidate) {
         String value = requireNonNull(candidate, ROLE_NULL).trim();
         if (value.isEmpty()) {
             throw new DomainException(PermissionError.BLANK_ROLE);

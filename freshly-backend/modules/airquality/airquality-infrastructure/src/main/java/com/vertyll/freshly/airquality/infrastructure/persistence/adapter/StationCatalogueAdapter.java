@@ -30,11 +30,11 @@ public class StationCatalogueAdapter implements StationCatalogue {
     }
 
     @Override
-    public List<StationDistance> findWithin(Coordinates centre, SearchRadius radius) {
+    public List<StationDistance> findWithin(Coordinates center, SearchRadius radius) {
         return cache.load()
             .all()
             .stream()
-            .map(station -> new StationDistance(station, station.distanceTo(centre)))
+            .map(station -> new StationDistance(station, station.distanceTo(center)))
             .filter(candidate -> radius.covers(candidate.distanceInKm()))
             .sorted(Comparator.comparingDouble(StationDistance::distanceInKm))
             .toList();

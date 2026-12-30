@@ -13,5 +13,5 @@ public interface StationCatalogue {
 
     List<Station> findAll();
 
-    List<StationDistance> findWithin(Coordinates centre, SearchRadius radius);
+    List<StationDistance> findWithin(Coordinates center, SearchRadius radius);
 }
