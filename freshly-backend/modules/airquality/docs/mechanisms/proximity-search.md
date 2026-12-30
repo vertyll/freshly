@@ -2,7 +2,7 @@
 
 How "stations near me" is answered.
 
-`StationCatalogueAdapter` caches the station list through a `StationCache` bean so the
+`StationCatalogAdapter` caches the station list through a `StationCache` bean so the
 caching proxy is actually in the path. The sync reads stations from the same catalog, not
 from GIOŚ, and the cache is dropped once a day: GIOŚ publishes the list yearly, and the
 station-list endpoint may be limited to two requests a minute.

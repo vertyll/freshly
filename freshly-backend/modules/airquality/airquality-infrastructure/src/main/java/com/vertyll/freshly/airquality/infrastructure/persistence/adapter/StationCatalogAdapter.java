@@ -10,13 +10,13 @@ import com.vertyll.freshly.airquality.domain.model.Coordinates;
 import com.vertyll.freshly.airquality.domain.model.SearchRadius;
 import com.vertyll.freshly.airquality.domain.model.Station;
 import com.vertyll.freshly.airquality.domain.model.StationDistance;
-import com.vertyll.freshly.airquality.domain.repository.StationCatalogue;
+import com.vertyll.freshly.airquality.domain.repository.StationCatalog;
 
 import lombok.RequiredArgsConstructor;
 
 @Component
 @RequiredArgsConstructor
-public class StationCatalogueAdapter implements StationCatalogue {
+public class StationCatalogAdapter implements StationCatalog {
     private final StationCache cache;
 
     @Override

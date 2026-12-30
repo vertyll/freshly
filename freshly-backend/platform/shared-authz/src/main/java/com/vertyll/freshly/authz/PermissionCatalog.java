@@ -16,12 +16,12 @@ import java.util.stream.Collectors;
  * declared" without compiling against any context's enum.
  *
  * <p>
- * Announcing the catalogue unconditionally at every start-up, rather than only
+ * Announcing the catalog unconditionally at every start-up, rather than only
  * when it changed, is deliberate: a module deployed after the store was seeded
  * would otherwise never register, and every grant naming its permissions would be
  * silently refused.
  */
-public interface PermissionCatalogue {
+public interface PermissionCatalog {
 
     /** The context these permissions belong to, matching {@link PermissionDescriptor#context()}. */
     String context();
@@ -56,9 +56,9 @@ public interface PermissionCatalogue {
         return permissions().stream().map(PermissionDescriptor::value).collect(Collectors.toUnmodifiableSet());
     }
 
-    static Optional<PermissionDescriptor> find(Collection<PermissionCatalogue> catalogues, String value) {
-        return catalogues.stream()
-            .flatMap(catalogue -> catalogue.permissions().stream())
+    static Optional<PermissionDescriptor> find(Collection<PermissionCatalog> catalogs, String value) {
+        return catalogs.stream()
+            .flatMap(catalog -> catalog.permissions().stream())
             .filter(permission -> permission.value().equals(value))
             .findFirst();
     }

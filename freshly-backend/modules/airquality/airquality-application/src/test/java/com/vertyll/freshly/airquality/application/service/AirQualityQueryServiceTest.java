@@ -29,7 +29,7 @@ import com.vertyll.freshly.airquality.domain.model.Station;
 import com.vertyll.freshly.airquality.domain.model.StationDistance;
 import com.vertyll.freshly.airquality.domain.model.StationRanking;
 import com.vertyll.freshly.airquality.domain.repository.AirQualityHistoryRepository;
-import com.vertyll.freshly.airquality.domain.repository.StationCatalogue;
+import com.vertyll.freshly.airquality.domain.repository.StationCatalog;
 import com.vertyll.freshly.lang.error.DomainError;
 import com.vertyll.freshly.lang.error.DomainException;
 import com.vertyll.freshly.lang.page.PageRequest;
@@ -56,7 +56,7 @@ class AirQualityQueryServiceTest {
     );
 
     private final AirQualityQueryService service =
-            new AirQualityQueryService(new History(), new Analytics(), new Catalogue());
+            new AirQualityQueryService(new History(), new Analytics(), new Catalog());
 
     private static void assertRefused(Runnable action, DomainError error) {
         assertThatThrownBy(action::run)
@@ -110,7 +110,7 @@ class AirQualityQueryServiceTest {
 
     @Test
     void aStationWithoutMeasurementsInTheWindowHasNoStatistics() {
-        AirQualityQueryService empty = new AirQualityQueryService(new History(), new NoAnalytics(), new Catalogue());
+        AirQualityQueryService empty = new AirQualityQueryService(new History(), new NoAnalytics(), new Catalog());
 
         assertRefused(() -> empty.statisticsFor(STATION.id(), WINDOW), AirQualityError.DATA_NOT_FOUND);
     }
@@ -126,7 +126,7 @@ class AirQualityQueryServiceTest {
 
     @Test
     void aStationWithoutADominantLevelIsRankedWithoutOne() {
-        AirQualityQueryService noLevels = new AirQualityQueryService(new History(), new NoAnalytics(), new Catalogue());
+        AirQualityQueryService noLevels = new AirQualityQueryService(new History(), new NoAnalytics(), new Catalog());
 
         assertThat(noLevels.ranking(WINDOW, RankingLimit.of(5)))
             .extracting(StationRankingResponse::dominantQualityLevel)
@@ -134,7 +134,7 @@ class AirQualityQueryServiceTest {
     }
 
     @Test
-    void nearbyStationsComeFromTheCatalogue() {
+    void nearbyStationsComeFromTheCatalog() {
         List<NearbyStationResponse> nearby = service.stationsNear(new Coordinates(50.0, 20.0), new SearchRadius(10.0));
 
         assertThat(nearby).extracting(nearest -> nearest.station().id()).containsExactly(String.valueOf(STATION.id()));
@@ -205,7 +205,7 @@ class AirQualityQueryServiceTest {
         }
     }
 
-    private static final class Catalogue implements StationCatalogue {
+    private static final class Catalog implements StationCatalog {
         @Override
         public Optional<Station> findById(int stationId) {
             return stationId == STATION.id() ? Optional.of(STATION) : Optional.empty();

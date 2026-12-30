@@ -8,7 +8,7 @@ import com.vertyll.freshly.airquality.domain.model.SearchRadius;
 import com.vertyll.freshly.airquality.domain.model.Station;
 import com.vertyll.freshly.airquality.domain.model.StationDistance;
 
-public interface StationCatalogue {
+public interface StationCatalog {
     Optional<Station> findById(int stationId);
 
     List<Station> findAll();

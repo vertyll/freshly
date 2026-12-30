@@ -1,15 +1,15 @@
-package com.vertyll.freshly.airquality.infrastructure.config;
+package com.vertyll.freshly.permission.infrastructure.config;
 
 import java.util.Map;
 
 import org.springframework.stereotype.Component;
 
-import com.vertyll.freshly.lang.i18n.TranslationCatalogue;
+import com.vertyll.freshly.lang.i18n.TranslationCatalog;
 import com.vertyll.freshly.web.i18n.TranslationFiles;
 
 @Component
-public class AirQualityTranslationCatalogue implements TranslationCatalogue {
-    private static final String CONTEXT = "airquality";
+public class PermissionTranslationCatalog implements TranslationCatalog {
+    private static final String CONTEXT = "permission";
 
     @Override
     public String context() {

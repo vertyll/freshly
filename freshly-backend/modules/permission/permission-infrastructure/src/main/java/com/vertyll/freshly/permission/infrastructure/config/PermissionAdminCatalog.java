@@ -6,13 +6,13 @@ import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Component;
 
-import com.vertyll.freshly.authz.PermissionCatalogue;
+import com.vertyll.freshly.authz.PermissionCatalog;
 import com.vertyll.freshly.authz.PermissionDescriptor;
 import com.vertyll.freshly.authz.StockRole;
 import com.vertyll.freshly.permission.application.security.PermissionAdminPermission;
 
 @Component
-public class PermissionAdminCatalogue implements PermissionCatalogue {
+public class PermissionAdminCatalog implements PermissionCatalog {
     private static final String ADMIN_ROLE = "ADMIN";
 
     @Override

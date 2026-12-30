@@ -4,11 +4,11 @@ import java.util.Map;
 
 import org.springframework.stereotype.Component;
 
-import com.vertyll.freshly.lang.i18n.TranslationCatalogue;
+import com.vertyll.freshly.lang.i18n.TranslationCatalog;
 import com.vertyll.freshly.web.i18n.TranslationFiles;
 
 @Component
-public class TranslationTranslationCatalogue implements TranslationCatalogue {
+public class TranslationTranslationCatalog implements TranslationCatalog {
     private static final String CONTEXT = "translation";
 
     @Override

@@ -6,7 +6,7 @@ import java.util.Map;
 import static java.util.Objects.requireNonNull;
 
 /**
- * Refuses a request, naming the error from the raising module's own catalogue.
+ * Refuses a request, naming the error from the raising module's own catalog.
  *
  * <p>
  * Carries no HTTP status: the status follows from {@link ErrorKind}, and the

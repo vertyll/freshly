@@ -54,7 +54,7 @@ class TranslationQueriesAndAdminTest {
     private TranslationAdminService admin;
 
     @BeforeEach
-    void aCatalogueWithOneKey() {
+    void aCatalogWithOneKey() {
         translations = new Translations();
         translations.save(
             TranslationKey.reconstitute(

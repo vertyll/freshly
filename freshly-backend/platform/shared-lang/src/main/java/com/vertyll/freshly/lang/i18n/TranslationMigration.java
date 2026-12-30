@@ -4,7 +4,7 @@ package com.vertyll.freshly.lang.i18n;
  * One translation change that has to happen once rather than be recomputed.
  *
  * <p>
- * Declared by the module that owns the keys, like its {@link TranslationCatalogue}, and
+ * Declared by the module that owns the keys, like its {@link TranslationCatalog}, and
  * discovered the same way. Each runs in its own transaction and its {@link #id()} is
  * recorded, so a migration that has run is never run again and one that failed is retried
  * on the next start-up.

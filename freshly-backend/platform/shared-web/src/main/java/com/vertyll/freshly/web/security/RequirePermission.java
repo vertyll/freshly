@@ -12,7 +12,7 @@ import java.lang.annotation.Target;
  * <p>
  * Losing compile-time checking of the value is real, and it is bought back at
  * start-up instead: {@code permission} refuses a grant naming a permission no
- * catalogue declared, so a typo surfaces as a failed boot rather than as an
+ * catalog declared, so a typo surfaces as a failed boot rather than as an
  * endpoint nobody can reach. Controllers reference their own enum's
  * {@code value()}, so the string is never written by hand at a call site.
  */

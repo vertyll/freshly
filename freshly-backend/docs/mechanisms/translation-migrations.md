@@ -27,7 +27,7 @@ class RenameTokenExpired implements TranslationMigration {
 }
 ```
 
-Declared by the module that owns the keys, discovered like its `TranslationCatalogue`,
+Declared by the module that owns the keys, discovered like its `TranslationCatalog`,
 recorded by id in `translation_migration`, and run **before** the catalog registrar. A
 rename moves the override to a name the module is about to declare, and the other order
 would leave the two disagreeing for one boot.

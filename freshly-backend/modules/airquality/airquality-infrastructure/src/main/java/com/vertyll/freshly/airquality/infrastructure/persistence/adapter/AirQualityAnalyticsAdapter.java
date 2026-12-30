@@ -26,7 +26,7 @@ import com.vertyll.freshly.airquality.domain.model.Pollutant;
 import com.vertyll.freshly.airquality.domain.model.RankingLimit;
 import com.vertyll.freshly.airquality.domain.model.Station;
 import com.vertyll.freshly.airquality.domain.model.StationRanking;
-import com.vertyll.freshly.airquality.domain.repository.StationCatalogue;
+import com.vertyll.freshly.airquality.domain.repository.StationCatalog;
 
 import lombok.RequiredArgsConstructor;
 
@@ -42,7 +42,7 @@ public class AirQualityAnalyticsAdapter implements AirQualityAnalyticsPort {
     private static final String AVERAGE_SCORE = "averageScore";
 
     private final MongoTemplate mongoTemplate;
-    private final StationCatalogue stations;
+    private final StationCatalog stations;
 
     @Override
     public Optional<AirQualityStatistics> statisticsFor(int stationId, AnalysisWindow window) {

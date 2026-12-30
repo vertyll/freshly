@@ -260,7 +260,7 @@ Five modules that are not bounded contexts, split by whether they carry a framew
 
 The platform never depends on a bounded context. Where it needs an answer only a context
 can give, it declares an SPI and the context implements it — `PermissionEvaluator` for
-authorization decisions, `CacheSpec` for cache registration, `PermissionCatalogue` for the
+authorization decisions, `CacheSpec` for cache registration, `PermissionCatalog` for the
 permission list.
 
 `PlatformArchitectureTest` in `bootstrap` enforces this, and it runs there because that is

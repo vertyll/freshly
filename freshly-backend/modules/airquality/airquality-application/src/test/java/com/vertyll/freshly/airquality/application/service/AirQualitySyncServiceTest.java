@@ -27,7 +27,7 @@ import com.vertyll.freshly.airquality.domain.model.SensorMeasurement;
 import com.vertyll.freshly.airquality.domain.model.Station;
 import com.vertyll.freshly.airquality.domain.model.StationDistance;
 import com.vertyll.freshly.airquality.domain.repository.AirQualityHistoryRepository;
-import com.vertyll.freshly.airquality.domain.repository.StationCatalogue;
+import com.vertyll.freshly.airquality.domain.repository.StationCatalog;
 import com.vertyll.freshly.lang.logging.RecordingUseCaseLogger;
 import com.vertyll.freshly.lang.page.PageRequest;
 import com.vertyll.freshly.lang.page.PageResult;
@@ -49,7 +49,7 @@ class AirQualitySyncServiceTest {
         history = new InMemoryHistory();
         service = new AirQualitySyncService(
             provider,
-            new ProviderCatalogue(provider),
+            new ProviderCatalog(provider),
             history,
             new RecordingUseCaseLogger()
         );
@@ -182,7 +182,7 @@ class AirQualitySyncServiceTest {
         }
     }
 
-    private record ProviderCatalogue(FakeProvider provider) implements StationCatalogue {
+    private record ProviderCatalog(FakeProvider provider) implements StationCatalog {
         @Override
         public Optional<Station> findById(int stationId) {
             return provider.findAllStations().stream().filter(station -> station.id() == stationId).findFirst();

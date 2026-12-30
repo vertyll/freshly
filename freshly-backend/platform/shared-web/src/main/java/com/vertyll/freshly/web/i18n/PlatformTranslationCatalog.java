@@ -4,11 +4,11 @@ import java.util.Map;
 
 import org.springframework.stereotype.Component;
 
-import com.vertyll.freshly.lang.i18n.TranslationCatalogue;
+import com.vertyll.freshly.lang.i18n.TranslationCatalog;
 
 /** The texts of the platform itself, which belong to no module. */
 @Component
-public class PlatformTranslationCatalogue implements TranslationCatalogue {
+public class PlatformTranslationCatalog implements TranslationCatalog {
     private static final String CONTEXT = "platform";
 
     @Override

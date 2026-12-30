@@ -5,7 +5,7 @@ import java.util.List;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-import com.vertyll.freshly.authz.PermissionCatalogue;
+import com.vertyll.freshly.authz.PermissionCatalog;
 import com.vertyll.freshly.infra.logging.Slf4jUseCaseLogger;
 import com.vertyll.freshly.infra.transaction.TransactionalUseCaseFactory;
 import com.vertyll.freshly.permission.application.port.inbound.command.RoleAuthorityCommandUseCase;
@@ -17,23 +17,19 @@ import com.vertyll.freshly.permission.domain.repository.RoleAuthorityRepository;
 @Configuration("permissionApplicationBeansConfig")
 public class ApplicationBeansConfig {
     @Bean
-    PermissionQueryUseCase permissionQueryUseCase(RoleAuthorityRepository roles, List<PermissionCatalogue> catalogues) {
-        return new PermissionQueryService(roles, catalogues);
+    PermissionQueryUseCase permissionQueryUseCase(RoleAuthorityRepository roles, List<PermissionCatalog> catalogs) {
+        return new PermissionQueryService(roles, catalogs);
     }
 
     @Bean
     RoleAuthorityCommandUseCase roleAuthorityCommandUseCase(
         TransactionalUseCaseFactory transactions,
         RoleAuthorityRepository roles,
-        List<PermissionCatalogue> catalogues
+        List<PermissionCatalog> catalogs
     ) {
         return transactions.readWrite(
             RoleAuthorityCommandUseCase.class,
-            new RoleAuthorityCommandService(
-                roles,
-                catalogues,
-                new Slf4jUseCaseLogger(RoleAuthorityCommandService.class)
-            )
+            new RoleAuthorityCommandService(roles, catalogs, new Slf4jUseCaseLogger(RoleAuthorityCommandService.class))
         );
     }
 }

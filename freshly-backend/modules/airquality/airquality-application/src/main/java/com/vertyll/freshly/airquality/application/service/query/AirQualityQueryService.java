@@ -15,7 +15,7 @@ import com.vertyll.freshly.airquality.domain.model.Coordinates;
 import com.vertyll.freshly.airquality.domain.model.RankingLimit;
 import com.vertyll.freshly.airquality.domain.model.SearchRadius;
 import com.vertyll.freshly.airquality.domain.repository.AirQualityHistoryRepository;
-import com.vertyll.freshly.airquality.domain.repository.StationCatalogue;
+import com.vertyll.freshly.airquality.domain.repository.StationCatalog;
 import com.vertyll.freshly.lang.error.DomainException;
 import com.vertyll.freshly.lang.page.PageRequest;
 import com.vertyll.freshly.lang.page.PagedResponse;
@@ -25,12 +25,12 @@ public class AirQualityQueryService implements AirQualityQueryUseCase {
 
     private final AirQualityHistoryRepository history;
     private final AirQualityAnalyticsPort analytics;
-    private final StationCatalogue stations;
+    private final StationCatalog stations;
 
     public AirQualityQueryService(
         AirQualityHistoryRepository history,
         AirQualityAnalyticsPort analytics,
-        StationCatalogue stations
+        StationCatalog stations
     ) {
         this.history = history;
         this.analytics = analytics;

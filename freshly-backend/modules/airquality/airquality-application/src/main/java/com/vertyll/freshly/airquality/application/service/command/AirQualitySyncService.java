@@ -17,7 +17,7 @@ import com.vertyll.freshly.airquality.domain.model.Pollutant;
 import com.vertyll.freshly.airquality.domain.model.SensorMeasurement;
 import com.vertyll.freshly.airquality.domain.model.Station;
 import com.vertyll.freshly.airquality.domain.repository.AirQualityHistoryRepository;
-import com.vertyll.freshly.airquality.domain.repository.StationCatalogue;
+import com.vertyll.freshly.airquality.domain.repository.StationCatalog;
 import com.vertyll.freshly.lang.logging.UseCaseLogger;
 
 public class AirQualitySyncService implements AirQualitySyncUseCase {
@@ -26,13 +26,13 @@ public class AirQualitySyncService implements AirQualitySyncUseCase {
     private static final Duration RETENTION = Duration.ofDays(90);
 
     private final AirQualityProviderPort provider;
-    private final StationCatalogue stations;
+    private final StationCatalog stations;
     private final AirQualityHistoryRepository history;
     private final UseCaseLogger logger;
 
     public AirQualitySyncService(
         AirQualityProviderPort provider,
-        StationCatalogue stations,
+        StationCatalog stations,
         AirQualityHistoryRepository history,
         UseCaseLogger logger
     ) {

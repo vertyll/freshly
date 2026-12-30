@@ -31,7 +31,7 @@ import com.vertyll.freshly.airquality.domain.model.SearchRadius;
 import com.vertyll.freshly.airquality.domain.model.Station;
 import com.vertyll.freshly.airquality.domain.model.StationDistance;
 import com.vertyll.freshly.airquality.domain.model.StationRanking;
-import com.vertyll.freshly.airquality.domain.repository.StationCatalogue;
+import com.vertyll.freshly.airquality.domain.repository.StationCatalog;
 import com.vertyll.freshly.airquality.infrastructure.persistence.adapter.AirQualityAnalyticsAdapter;
 import com.vertyll.freshly.airquality.infrastructure.persistence.adapter.AirQualityHistoryPersistenceAdapter;
 import com.vertyll.freshly.airquality.infrastructure.persistence.repository.SpringDataAirQualityRepository;
@@ -76,7 +76,7 @@ class AirQualityPersistenceTest {
         history = new AirQualityHistoryPersistenceAdapter(
             new MongoRepositoryFactory(template).getRepository(SpringDataAirQualityRepository.class)
         );
-        analytics = new AirQualityAnalyticsAdapter(template, new Catalogue());
+        analytics = new AirQualityAnalyticsAdapter(template, new Catalog());
     }
 
     @AfterAll
@@ -273,7 +273,7 @@ class AirQualityPersistenceTest {
     }
 
     @Test
-    void aStationGoneFromTheCatalogueLeavesNoGapInTheRanks() {
+    void aStationGoneFromTheCatalogLeavesNoGapInTheRanks() {
         Station retired = station(99, "Retired");
         history.saveAll(List.of(unrated(retired, NOON, 1.0), unrated(WARSAW, NOON, 20.0)));
 
@@ -287,7 +287,7 @@ class AirQualityPersistenceTest {
         assertThat(analytics.ranking(THE_DAY, RankingLimit.of(10))).isEmpty();
     }
 
-    private static final class Catalogue implements StationCatalogue {
+    private static final class Catalog implements StationCatalog {
         @Override
         public Optional<Station> findById(int stationId) {
             return Stream.of(KRAKOW, WARSAW).filter(station -> station.id() == stationId).findFirst();

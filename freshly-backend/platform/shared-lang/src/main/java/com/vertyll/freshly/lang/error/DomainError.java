@@ -3,13 +3,13 @@ package com.vertyll.freshly.lang.error;
 import java.io.Serializable;
 
 /**
- * One entry in a bounded context's error catalogue.
+ * One entry in a bounded context's error catalog.
  *
  * <p>
  * Each module declares its own enum implementing this interface. The keys are
  * that module's own, and only it knows what they mean. Implementing a shared
  * interface is what lets a single exception type and a single exception handler
- * serve every module without knowing any of their catalogues.
+ * serve every module without knowing any of their catalogs.
  */
 public interface DomainError extends Serializable {
 

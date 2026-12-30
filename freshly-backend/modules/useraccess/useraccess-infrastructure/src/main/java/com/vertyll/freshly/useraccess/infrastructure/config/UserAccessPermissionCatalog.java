@@ -7,12 +7,12 @@ import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Component;
 
-import com.vertyll.freshly.authz.PermissionCatalogue;
+import com.vertyll.freshly.authz.PermissionCatalog;
 import com.vertyll.freshly.authz.PermissionDescriptor;
 import com.vertyll.freshly.useraccess.application.security.UserAccessPermission;
 
 @Component
-public class UserAccessPermissionCatalogue implements PermissionCatalogue {
+public class UserAccessPermissionCatalog implements PermissionCatalog {
     @Override
     public String context() {
         return UserAccessPermission.CONTEXT_NAME;

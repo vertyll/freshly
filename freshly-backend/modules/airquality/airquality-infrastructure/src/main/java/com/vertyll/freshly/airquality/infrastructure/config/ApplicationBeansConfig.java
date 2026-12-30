@@ -10,7 +10,7 @@ import com.vertyll.freshly.airquality.application.port.outbound.AirQualityProvid
 import com.vertyll.freshly.airquality.application.service.command.AirQualitySyncService;
 import com.vertyll.freshly.airquality.application.service.query.AirQualityQueryService;
 import com.vertyll.freshly.airquality.domain.repository.AirQualityHistoryRepository;
-import com.vertyll.freshly.airquality.domain.repository.StationCatalogue;
+import com.vertyll.freshly.airquality.domain.repository.StationCatalog;
 import com.vertyll.freshly.infra.logging.Slf4jUseCaseLogger;
 import com.vertyll.freshly.infra.transaction.TransactionalUseCaseFactory;
 
@@ -21,7 +21,7 @@ public class ApplicationBeansConfig {
         TransactionalUseCaseFactory transactions,
         AirQualityHistoryRepository history,
         AirQualityAnalyticsPort analytics,
-        StationCatalogue stations
+        StationCatalog stations
     ) {
         return transactions
             .readOnly(AirQualityQueryUseCase.class, new AirQualityQueryService(history, analytics, stations));
@@ -30,7 +30,7 @@ public class ApplicationBeansConfig {
     @Bean
     AirQualitySyncUseCase airQualitySyncUseCase(
         AirQualityProviderPort provider,
-        StationCatalogue stations,
+        StationCatalog stations,
         AirQualityHistoryRepository history
     ) {
         return new AirQualitySyncService(

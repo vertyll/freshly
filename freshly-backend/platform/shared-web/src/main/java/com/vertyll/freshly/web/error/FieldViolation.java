@@ -7,7 +7,7 @@ import java.util.Map;
  *
  * <p>
  * Each violation names a key the same way a {@code DomainException} does, so the whole
- * API is consistent: a client looks {@code code} up in the catalogue it holds and shows the
+ * API is consistent: a client looks {@code code} up in the catalog it holds and shows the
  * reader the text it finds there.
  *
  * <p>

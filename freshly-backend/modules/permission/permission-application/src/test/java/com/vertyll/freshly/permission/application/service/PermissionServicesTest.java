@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import com.vertyll.freshly.authz.CallerRoles;
-import com.vertyll.freshly.authz.PermissionCatalogue;
+import com.vertyll.freshly.authz.PermissionCatalog;
 import com.vertyll.freshly.authz.PermissionDescriptor;
 import com.vertyll.freshly.authz.PermissionScope;
 import com.vertyll.freshly.authz.StockRole;
@@ -45,9 +45,9 @@ class PermissionServicesTest {
     @BeforeEach
     void setUp() {
         roles = new InMemoryRoles();
-        List<PermissionCatalogue> catalogues = List.of(new FakeCatalogue(Set.of(READ, DELETE)));
-        queries = new PermissionQueryService(roles, catalogues);
-        commands = new RoleAuthorityCommandService(roles, catalogues, new RecordingUseCaseLogger());
+        List<PermissionCatalog> catalogs = List.of(new FakeCatalog(Set.of(READ, DELETE)));
+        queries = new PermissionQueryService(roles, catalogs);
+        commands = new RoleAuthorityCommandService(roles, catalogs, new RecordingUseCaseLogger());
     }
 
     @Nested
@@ -114,7 +114,7 @@ class PermissionServicesTest {
         }
 
         @Test
-        @DisplayName("reports the whole declared catalogue, so a module added later is covered")
+        @DisplayName("reports the whole declared catalog, so a module added later is covered")
         void reportsEverythingDeclared() {
             roles.hold("ADMIN", true, Set.of());
 
@@ -213,7 +213,7 @@ class PermissionServicesTest {
     }
 
     @Nested
-    @DisplayName("the declared catalogue")
+    @DisplayName("the declared catalog")
     class Declared {
         @Test
         @DisplayName("is grouped by the module that owns it, with a description key")
@@ -225,10 +225,10 @@ class PermissionServicesTest {
         }
     }
 
-    private static final class FakeCatalogue implements PermissionCatalogue {
+    private static final class FakeCatalog implements PermissionCatalog {
         private final Set<String> values;
 
-        private FakeCatalogue(Set<String> values) {
+        private FakeCatalog(Set<String> values) {
             this.values = values;
         }
 

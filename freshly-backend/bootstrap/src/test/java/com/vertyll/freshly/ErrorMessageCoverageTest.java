@@ -18,12 +18,12 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 
-import com.vertyll.freshly.authz.PermissionCatalogue;
+import com.vertyll.freshly.authz.PermissionCatalog;
 import com.vertyll.freshly.authz.PermissionDescriptor;
 import com.vertyll.freshly.i18n.IcuMessages;
 import com.vertyll.freshly.lang.error.DomainError;
 import com.vertyll.freshly.lang.error.ErrorKind;
-import com.vertyll.freshly.lang.i18n.TranslationCatalogue;
+import com.vertyll.freshly.lang.i18n.TranslationCatalog;
 import com.vertyll.freshly.web.error.Problems;
 
 import com.tngtech.archunit.core.domain.JavaClass;
@@ -46,21 +46,21 @@ class ErrorMessageCoverageTest {
     @DisplayName("every DomainError key has a default")
     void everyErrorKeyHasDefaults() {
         Map<String, Map<String, String>> declared = declaredDefaults();
-        Set<DomainError> catalogue = errorCatalogues();
+        Set<DomainError> catalog = errorCatalogs();
 
-        assertThat(catalogue).as("no error catalogues were discovered, so this test is checking nothing").isNotEmpty();
+        assertThat(catalog).as("no error catalogs were discovered, so this test is checking nothing").isNotEmpty();
 
-        List<String> missing = catalogue.stream()
+        List<String> missing = catalog.stream()
             .flatMap(
                 error -> missingDefaults(
                     error.key(),
                     declared.get(error.key()),
-                    error.key() + " [no catalogue declares it]"
+                    error.key() + " [no catalog declares it]"
                 ).stream()
             )
             .toList();
 
-        assertThat(missing).as("error keys with no default; add them to the owning module's TranslationCatalogue")
+        assertThat(missing).as("error keys with no default; add them to the owning module's TranslationCatalog")
             .isEmpty();
     }
 
@@ -73,7 +73,7 @@ class ErrorMessageCoverageTest {
             .filter(line -> line.startsWith(heading))
             .map(line -> line.substring(heading.length()))
             .toList();
-        Stream<String> ofDomains = errorCatalogues().stream()
+        Stream<String> ofDomains = errorCatalogs().stream()
             .filter(error -> error.kind() != ErrorKind.MISCONFIGURED && !OF_A_ROW.equals(error.key()))
             .map(DomainError::key);
         Stream<String> ofTheApplication =
@@ -90,9 +90,9 @@ class ErrorMessageCoverageTest {
     }
 
     @Test
-    @DisplayName("no two catalogues declare the same key")
+    @DisplayName("no two catalogs declare the same key")
     void keysAreDeclaredOnce() {
-        List<String> keys = catalogues().stream().flatMap(catalogue -> catalogue.defaults().keySet().stream()).toList();
+        List<String> keys = catalogs().stream().flatMap(catalog -> catalog.defaults().keySet().stream()).toList();
 
         List<String> duplicated =
                 keys.stream().filter(key -> keys.stream().filter(key::equals).count() > 1).distinct().toList();
@@ -105,8 +105,8 @@ class ErrorMessageCoverageTest {
     void everyDefaultCompiles() {
         List<String> broken = new ArrayList<>();
 
-        catalogues().forEach(
-            catalogue -> catalogue.defaults()
+        catalogs().forEach(
+            catalog -> catalog.defaults()
                 .forEach(
                     (key, texts) -> texts.forEach(
                         (language, text) -> IcuMessages.validate(language, text)
@@ -143,7 +143,7 @@ class ErrorMessageCoverageTest {
     @Test
     @DisplayName("every declared permission is named in kebab-case")
     void everyPermissionIsNamedAlike() {
-        assertThat(permissionCatalogues()).flatExtracting(PermissionCatalogue::values)
+        assertThat(permissionCatalogs()).flatExtracting(PermissionCatalog::values)
             .isNotEmpty()
             .allSatisfy(name -> assertThat(name).matches("[a-z]+(-[a-z]+)*:[a-z]+(-[a-z]+)*"));
     }
@@ -153,9 +153,9 @@ class ErrorMessageCoverageTest {
     void everyPermissionIsDescribed() {
         Map<String, Map<String, String>> declared = declaredDefaults();
         List<PermissionDescriptor> permissions =
-                permissionCatalogues().stream().flatMap(catalogue -> catalogue.permissions().stream()).toList();
+                permissionCatalogs().stream().flatMap(catalog -> catalog.permissions().stream()).toList();
 
-        assertThat(permissions).as("no permission catalogues were discovered, so this test is checking nothing")
+        assertThat(permissions).as("no permission catalogs were discovered, so this test is checking nothing")
             .isNotEmpty();
 
         List<String> missing = permissions.stream()
@@ -183,26 +183,26 @@ class ErrorMessageCoverageTest {
         return texts.values().stream().allMatch(String::isBlank) ? List.of(key) : List.of();
     }
 
-    private List<PermissionCatalogue> permissionCatalogues() {
+    private List<PermissionCatalog> permissionCatalogs() {
         return classes.stream()
-            .filter(candidate -> candidate.isAssignableTo(PermissionCatalogue.class))
+            .filter(candidate -> candidate.isAssignableTo(PermissionCatalog.class))
             .filter(candidate -> !candidate.isInterface())
             .map(JavaClass::reflect)
             .map(ErrorMessageCoverageTest::instantiatePermissions)
             .toList();
     }
 
-    private static PermissionCatalogue instantiatePermissions(Class<?> type) {
+    private static PermissionCatalog instantiatePermissions(Class<?> type) {
         try {
-            return (PermissionCatalogue) type.getDeclaredConstructor().newInstance();
+            return (PermissionCatalog) type.getDeclaredConstructor().newInstance();
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("Could not instantiate " + type.getName(), e);
         }
     }
 
     private Map<String, Map<String, String>> declaredDefaults() {
-        return catalogues().stream()
-            .flatMap(catalogue -> catalogue.defaults().entrySet().stream())
+        return catalogs().stream()
+            .flatMap(catalog -> catalog.defaults().entrySet().stream())
             .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue, (_, second) -> second));
     }
 
@@ -214,16 +214,16 @@ class ErrorMessageCoverageTest {
             );
     }
 
-    private List<TranslationCatalogue> catalogues() {
+    private List<TranslationCatalog> catalogs() {
         return classes.stream()
-            .filter(candidate -> candidate.isAssignableTo(TranslationCatalogue.class))
+            .filter(candidate -> candidate.isAssignableTo(TranslationCatalog.class))
             .filter(candidate -> !candidate.isInterface())
             .map(JavaClass::reflect)
             .map(ErrorMessageCoverageTest::instantiate)
             .toList();
     }
 
-    private Set<DomainError> errorCatalogues() {
+    private Set<DomainError> errorCatalogs() {
         return classes.stream()
             .filter(JavaClass::isEnum)
             .filter(candidate -> candidate.isAssignableTo(DomainError.class))
@@ -233,12 +233,12 @@ class ErrorMessageCoverageTest {
             .collect(Collectors.toUnmodifiableSet());
     }
 
-    private static TranslationCatalogue instantiate(Class<?> type) {
+    private static TranslationCatalog instantiate(Class<?> type) {
         try {
-            return (TranslationCatalogue) type.getDeclaredConstructor().newInstance();
+            return (TranslationCatalog) type.getDeclaredConstructor().newInstance();
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(
-                "A TranslationCatalogue must have a no-argument constructor: " + type.getName(),
+                "A TranslationCatalog must have a no-argument constructor: " + type.getName(),
                 e
             );
         }

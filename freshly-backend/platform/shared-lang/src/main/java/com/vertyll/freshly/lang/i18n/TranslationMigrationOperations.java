@@ -1,7 +1,7 @@
 package com.vertyll.freshly.lang.i18n;
 
 /**
- * The three things a declarative catalogue cannot express.
+ * The three things a declarative catalog cannot express.
  *
  * <p>
  * Registration is idempotent: a module states its defaults and they are written, every

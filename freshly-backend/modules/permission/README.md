@@ -11,7 +11,7 @@ permissions it carries. `useraccess` owns assigning a role to a person.
 Each context declares its own permission enum, in its application layer's `security`
 package: it names what the use cases let a caller do, which is not a rule of the domain
 model, so no domain layer depends on `shared-authz`. The platform owns only a contract —
-`PermissionDescriptor` and `PermissionCatalogue` in `shared-authz`, framework-free —
+`PermissionDescriptor` and `PermissionCatalog` in `shared-authz`, framework-free —
 and this module stores grants **by string** and knows no catalog.
 
 A single enum in a shared module listing every context's capabilities would make that

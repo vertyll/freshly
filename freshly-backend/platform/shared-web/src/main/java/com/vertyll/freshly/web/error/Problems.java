@@ -26,11 +26,11 @@ import org.springframework.util.StringUtils;
  * that says no more than its status has none, which means {@code about:blank}.
  * <li>{@code title} — a short summary of the kind, or the status reason phrase where the
  * kind has no type. The same every time, not translated.
- * <li>{@code code} — the catalogue key as an extension member, which the client translates.
+ * <li>{@code code} — the catalog key as an extension member, which the client translates.
  * </ul>
  *
  * <p>
- * There is no {@code detail}: the client translates {@code code} with the catalogue it already
+ * There is no {@code detail}: the client translates {@code code} with the catalog it already
  * holds, {@code GET /translations/{language}}, and interpolates {@code params}. The server
  * states what happened, and the reader's language is the client's concern. There is no
  * {@code instance} either: it names one occurrence, which the {@code X-Flow-ID} of the

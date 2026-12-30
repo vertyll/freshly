@@ -10,7 +10,7 @@ package com.vertyll.freshly.lang.error;
  * never has to name a status code it has no business knowing about.
  *
  * <p>
- * What a failure <em>means</em> stays in the module's own error catalogue,
+ * What a failure <em>means</em> stays in the module's own error catalog,
  * which owns the key.
  *
  * <p>

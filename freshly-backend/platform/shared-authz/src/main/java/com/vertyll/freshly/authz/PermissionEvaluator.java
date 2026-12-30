@@ -26,7 +26,7 @@ import java.util.Set;
  * <p>
  * With this SPI the platform declares what it needs, {@code permission-infrastructure}
  * supplies it as a bean, and the dependency runs context → platform like every other one.
- * It is the same shape as {@link PermissionCatalogue} in the other direction — the
+ * It is the same shape as {@link PermissionCatalog} in the other direction — the
  * platform holds the contract, the context holds the behavior.
  *
  * <p>

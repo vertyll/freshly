@@ -28,7 +28,7 @@ import com.vertyll.freshly.translation.application.security.TranslationPermissio
 import com.vertyll.freshly.translation.domain.model.SupportedLanguage;
 import com.vertyll.freshly.translation.domain.model.TranslationStatus;
 import com.vertyll.freshly.translation.infrastructure.resolver.CachedTranslationBundles;
-import com.vertyll.freshly.translation.infrastructure.web.dto.CatalogueResponseDto;
+import com.vertyll.freshly.translation.infrastructure.web.dto.CatalogResponseDto;
 import com.vertyll.freshly.translation.infrastructure.web.dto.OverrideTranslationRequestDto;
 import com.vertyll.freshly.web.http.ETagUtil;
 import com.vertyll.freshly.web.http.PageQuery;
@@ -89,13 +89,13 @@ public class TranslationController {
             @Content
         }
     )
-    public ResponseEntity<CatalogueResponseDto> bundle(@PathVariable String language) {
+    public ResponseEntity<CatalogResponseDto> bundle(@PathVariable String language) {
         String tag = SupportedLanguage.require(language).tag();
         TranslationBundle bundle = bundles.bundleFor(tag);
         return ResponseEntity.ok()
             .eTag("W/\"" + bundle.etag() + "\"")
             .cacheControl(CacheControl.noCache())
-            .body(new CatalogueResponseDto(tag, bundle.messages()));
+            .body(new CatalogResponseDto(tag, bundle.messages()));
     }
 
     @GetMapping("/languages")

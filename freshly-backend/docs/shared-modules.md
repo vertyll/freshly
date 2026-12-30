@@ -25,8 +25,8 @@ and the merged type would immediately need to satisfy both.
 
 | Module            | Framework-free | Who may depend on it                      | Contains                                                                                                                                                                       |
 |-------------------|----------------|-------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `shared-lang`     | yes            | anything                                  | `DomainError`, `ErrorKind`, `DomainException`, `PageRequest`, `PageResult`, `PagedResponse`, `PageCursor`, `VersionGuard`, `UseCaseLogger`, `TranslationCatalogue`             |
-| `shared-authz`    | yes            | anything                                  | `PermissionDescriptor`, `PermissionCatalogue`, `StockRole`, `PermissionScope`, `CallerRoles`, `PermissionEvaluator`                                                            |
+| `shared-lang`     | yes            | anything                                  | `DomainError`, `ErrorKind`, `DomainException`, `PageRequest`, `PageResult`, `PagedResponse`, `PageCursor`, `VersionGuard`, `UseCaseLogger`, `TranslationCatalog`               |
+| `shared-authz`    | yes            | anything                                  | `PermissionDescriptor`, `PermissionCatalog`, `StockRole`, `PermissionScope`, `CallerRoles`, `PermissionEvaluator`                                                              |
 | `shared-i18n`     | yes            | anything                                  | `IcuMessages`                                                                                                                                                                  |
 | `shared-infra`    | no             | `*-infrastructure`, `bootstrap`           | `TransactionalUseCaseFactory`, `Slf4jUseCaseLogger`, `CacheConfig`, `CacheSpec`, `MongoIndexes`, `Keysets`                                                                     |
 | `shared-web`      | no             | `*-infrastructure`, `bootstrap`           | `GlobalExceptionHandler`, `Problems`, `ErrorHttpStatusMapper`, `ETagUtil`, `PageQuery`, the sealed cursors in `paging`, the security annotations                               |
@@ -130,10 +130,10 @@ application either fails to start or — depending on resolution order. Starts w
 module's caches registered and the other's silently absent, and a `@Cacheable` naming a
 missing cache throws at the first call rather than at start-up.
 
-### `TranslationCatalogue`
+### `TranslationCatalog`
 
 Text is stored by the `translation` context, and every module, the platform included, ships some. `shared-lang`
-declares `TranslationCatalogue`, each module implements it with the defaults in its own `i18n/<context>` files, which
+declares `TranslationCatalog`, each module implements it with the defaults in its own `i18n/<context>` files, which
 `TranslationFiles` of `shared-web` reads, and the context collects them, without anything central to edit. The
 platform never reads a text back: it answers with keys, and the client translates them.
 
@@ -154,7 +154,7 @@ same thing once.
 The boundary that *is* per context is the permission. `PermissionScope` already carries `GLOBAL | RESOURCE`, so if a
 resource with an owner ever appears, the place is prepared.
 
-### `PermissionCatalogue`, the same shape in the other direction
+### `PermissionCatalog`, the same shape in the other direction
 
 Already worked this way. The platform owns the contract; each context declares its own
 permissions; `permission` assembles the catalogs without compiling against any of them.

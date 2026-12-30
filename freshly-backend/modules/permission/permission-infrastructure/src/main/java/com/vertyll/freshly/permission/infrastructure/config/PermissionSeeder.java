@@ -10,7 +10,7 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-import com.vertyll.freshly.authz.PermissionCatalogue;
+import com.vertyll.freshly.authz.PermissionCatalog;
 import com.vertyll.freshly.authz.StockRole;
 import com.vertyll.freshly.permission.application.port.inbound.command.RoleAuthorityCommandUseCase;
 
@@ -21,17 +21,17 @@ import lombok.extern.slf4j.Slf4j;
 public class PermissionSeeder {
 
     @Bean
-    ApplicationRunner seedStockRoles(RoleAuthorityCommandUseCase roles, List<PermissionCatalogue> catalogues) {
+    ApplicationRunner seedStockRoles(RoleAuthorityCommandUseCase roles, List<PermissionCatalog> catalogs) {
         return _ -> {
-            catalogues.forEach(PermissionSeeder::requireOwnPermissions);
+            catalogs.forEach(PermissionSeeder::requireOwnPermissions);
 
-            Map<String, String> newNames = catalogues.stream()
-                .flatMap(catalogue -> catalogue.renamed().entrySet().stream())
+            Map<String, String> newNames = catalogs.stream()
+                .flatMap(catalog -> catalog.renamed().entrySet().stream())
                 .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue));
             log.info("Renamed permissions: {} roles changed", roles.renamePermissions(newNames));
 
-            Set<StockRole> stockRoles = catalogues.stream()
-                .flatMap(catalogue -> catalogue.stockRoles().stream())
+            Set<StockRole> stockRoles = catalogs.stream()
+                .flatMap(catalog -> catalog.stockRoles().stream())
                 .collect(Collectors.toUnmodifiableSet());
 
             int applied = roles.seedStockRoles(stockRoles);
@@ -39,16 +39,16 @@ public class PermissionSeeder {
         };
     }
 
-    private static void requireOwnPermissions(PermissionCatalogue catalogue) {
-        Set<String> declared = catalogue.values();
+    private static void requireOwnPermissions(PermissionCatalog catalog) {
+        Set<String> declared = catalog.values();
 
-        if (!declared.containsAll(catalogue.renamed().values())) {
+        if (!declared.containsAll(catalog.renamed().values())) {
             throw new IllegalStateException(
-                "The permissions of " + catalogue.context() + " are renamed to one that module does not declare"
+                "The permissions of " + catalog.context() + " are renamed to one that module does not declare"
             );
         }
 
-        catalogue.stockRoles().forEach(stock -> {
+        catalog.stockRoles().forEach(stock -> {
             Set<String> unknown = stock.permissions()
                 .stream()
                 .filter(permission -> !declared.contains(permission))
@@ -56,7 +56,7 @@ public class PermissionSeeder {
 
             if (!unknown.isEmpty()) {
                 throw new IllegalStateException(
-                    "Stock role " + stock.role() + " of " + catalogue.context()
+                    "Stock role " + stock.role() + " of " + catalog.context()
                             + " grants permissions that module does not declare: " + unknown
                 );
             }

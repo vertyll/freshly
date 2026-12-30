@@ -8,7 +8,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
 
-import com.vertyll.freshly.authz.PermissionCatalogue;
+import com.vertyll.freshly.authz.PermissionCatalog;
 import com.vertyll.freshly.authz.StockRole;
 import com.vertyll.freshly.lang.concurrency.VersionGuard;
 import com.vertyll.freshly.lang.error.DomainException;
@@ -24,16 +24,16 @@ public class RoleAuthorityCommandService implements RoleAuthorityCommandUseCase 
     private static final String ROLE = "role";
 
     private final RoleAuthorityRepository roles;
-    private final Collection<PermissionCatalogue> catalogues;
+    private final Collection<PermissionCatalog> catalogs;
     private final UseCaseLogger logger;
 
     public RoleAuthorityCommandService(
         RoleAuthorityRepository roles,
-        Collection<PermissionCatalogue> catalogues,
+        Collection<PermissionCatalog> catalogs,
         UseCaseLogger logger
     ) {
         this.roles = roles;
-        this.catalogues = List.copyOf(catalogues);
+        this.catalogs = List.copyOf(catalogs);
         this.logger = logger;
     }
 
@@ -105,9 +105,7 @@ public class RoleAuthorityCommandService implements RoleAuthorityCommandUseCase 
     }
 
     private Set<String> declaredPermissions() {
-        return catalogues.stream()
-            .flatMap(catalogue -> catalogue.values().stream())
-            .collect(Collectors.toUnmodifiableSet());
+        return catalogs.stream().flatMap(catalog -> catalog.values().stream()).collect(Collectors.toUnmodifiableSet());
     }
 
     private void requireAllDeclared(Set<String> permissions, Set<String> declared) {

@@ -10,7 +10,7 @@ import java.util.regex.Pattern;
  * A bounded context declares its own enum implementing this — see
  * {@code UserAccessPermission} — and no context ever names another's. The
  * permission module persists grants by {@link #value()} alone, so it holds the
- * mapping without holding the catalogue.
+ * mapping without holding the catalog.
  *
  * <p>
  * A permission is granted to a role, never to a person. Attaching permissions
@@ -21,7 +21,7 @@ public interface PermissionDescriptor {
 
     /**
      * The stable wire form, in kebab-case, such as {@code users:read} or {@code users:manage-roles}. Persisted, so a
-     * new name comes with an entry in {@link PermissionCatalogue#renamed()}.
+     * new name comes with an entry in {@link PermissionCatalog#renamed()}.
      */
     String value();
 

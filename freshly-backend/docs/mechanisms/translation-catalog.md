@@ -154,25 +154,25 @@ platform/shared-i18n/
 └── IcuMessages             validate, placeholders — the only place ICU is named
 
 platform/shared-lang/i18n/
-├── TranslationCatalogue            SPI — a module declares its defaults
+├── TranslationCatalog            SPI — a module declares its defaults
 ├── TranslationMigration            SPI — a module declares a one-off change
 └── TranslationMigrationOperations  rename, retire, reassign
 
 platform/shared-web/i18n/
 ├── TranslationFiles              reads `i18n/<context>/<language>.json`, refusing a key written twice
-└── PlatformTranslationCatalogue  the platform's own keys
+└── PlatformTranslationCatalog  the platform's own keys
 
 modules/translation/
 ├── translation-domain/          TranslationKey, SupportedLanguage, MessageGrammar, TranslationError
 ├── translation-application/     bundle, resolve, list, override, register, import, export
-└── translation-infrastructure/  Mongo, controllers, catalogue registrar, resolver,
+└── translation-infrastructure/  Mongo, controllers, catalog registrar, resolver,
                                  ICU grammar adapter, POI spreadsheet
 ```
 
 The platform does not depend on the module, and `platformDoesNotDependOnAnyModule` enforces it: it declares its own
 keys through the same SPI as every module, and never asks for a text.
 
-Each context keeps its own keys in its own `i18n/<context>` files, which its `*TranslationCatalogue` names, exactly as
+Each context keeps its own keys in its own `i18n/<context>` files, which its `*TranslationCatalog` names, exactly as
 it declares its own permissions. Adding a key touches one module.
 
 ## The API

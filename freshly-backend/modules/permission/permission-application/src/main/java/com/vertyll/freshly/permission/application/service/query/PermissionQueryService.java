@@ -8,7 +8,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import com.vertyll.freshly.authz.CallerRoles;
-import com.vertyll.freshly.authz.PermissionCatalogue;
+import com.vertyll.freshly.authz.PermissionCatalog;
 import com.vertyll.freshly.authz.PermissionDescriptor;
 import com.vertyll.freshly.lang.error.DomainException;
 import com.vertyll.freshly.permission.application.dto.PermissionModuleResponse;
@@ -21,11 +21,11 @@ import com.vertyll.freshly.permission.domain.repository.RoleAuthorityRepository;
 
 public class PermissionQueryService implements PermissionQueryUseCase {
     private final RoleAuthorityRepository roles;
-    private final List<PermissionCatalogue> catalogues;
+    private final List<PermissionCatalog> catalogs;
 
-    public PermissionQueryService(RoleAuthorityRepository roles, Collection<PermissionCatalogue> catalogues) {
+    public PermissionQueryService(RoleAuthorityRepository roles, Collection<PermissionCatalog> catalogs) {
         this.roles = roles;
-        this.catalogues = List.copyOf(catalogues);
+        this.catalogs = List.copyOf(catalogs);
     }
 
     @Override
@@ -71,12 +71,12 @@ public class PermissionQueryService implements PermissionQueryUseCase {
 
     @Override
     public List<PermissionModuleResponse> declaredPermissions() {
-        return catalogues.stream()
-            .sorted(Comparator.comparing(PermissionCatalogue::context))
+        return catalogs.stream()
+            .sorted(Comparator.comparing(PermissionCatalog::context))
             .map(
-                catalogue -> new PermissionModuleResponse(
-                    catalogue.context(),
-                    catalogue.permissions()
+                catalog -> new PermissionModuleResponse(
+                    catalog.context(),
+                    catalog.permissions()
                         .stream()
                         .sorted(Comparator.comparing(PermissionDescriptor::value))
                         .map(
@@ -93,8 +93,6 @@ public class PermissionQueryService implements PermissionQueryUseCase {
     }
 
     private Set<String> declaredValues() {
-        return catalogues.stream()
-            .flatMap(catalogue -> catalogue.values().stream())
-            .collect(Collectors.toUnmodifiableSet());
+        return catalogs.stream().flatMap(catalog -> catalog.values().stream()).collect(Collectors.toUnmodifiableSet());
     }
 }

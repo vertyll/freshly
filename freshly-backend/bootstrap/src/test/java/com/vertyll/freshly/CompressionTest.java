@@ -16,7 +16,7 @@ import org.springframework.test.context.ActiveProfiles;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** The catalogue as the embedded server sends it, which compresses no answer whose {@code ETag} is strong. */
+/** The catalog as the embedded server sends it, which compresses no answer whose {@code ETag} is strong. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
 @Import(TestcontainersConfiguration.class)
@@ -26,12 +26,12 @@ class CompressionTest {
     private int port;
 
     @Test
-    void theCatalogueIsCompressedAndNotSentAgainWhileItStaysTheSame() throws IOException, InterruptedException {
+    void theCatalogIsCompressedAndNotSentAgainWhileItStaysTheSame() throws IOException, InterruptedException {
         try (HttpClient http = HttpClient.newHttpClient()) {
-            HttpResponse<Void> first = http.send(catalogue().build(), HttpResponse.BodyHandlers.discarding());
+            HttpResponse<Void> first = http.send(catalog().build(), HttpResponse.BodyHandlers.discarding());
             String etag = first.headers().firstValue(HttpHeaders.ETAG).orElseThrow();
             HttpResponse<Void> second = http.send(
-                catalogue().header(HttpHeaders.IF_NONE_MATCH, etag).build(),
+                catalog().header(HttpHeaders.IF_NONE_MATCH, etag).build(),
                 HttpResponse.BodyHandlers.discarding()
             );
 
@@ -40,7 +40,7 @@ class CompressionTest {
         }
     }
 
-    private HttpRequest.Builder catalogue() {
+    private HttpRequest.Builder catalog() {
         return HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/translations/en"))
             .header(HttpHeaders.ACCEPT_ENCODING, "gzip");
     }

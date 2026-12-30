@@ -230,7 +230,7 @@ public class GlobalExceptionHandler {
      *
      * <p>
      * Such a document carries no {@code code}: that member names an entry in a
-     * module's catalogue, and a request rejected before it reached the application has
+     * module's catalog, and a request rejected before it reached the application has
      * none. A client reads {@code status} for these, which is what it means.
      */
     @ExceptionHandler(Exception.class)
