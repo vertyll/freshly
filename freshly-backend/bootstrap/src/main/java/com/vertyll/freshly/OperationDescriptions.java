@@ -10,6 +10,7 @@ import org.springdoc.core.customizers.OperationCustomizer;
 import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.web.method.HandlerMethod;
 
+import com.vertyll.freshly.web.http.TotalCount;
 import com.vertyll.freshly.web.security.PublicEndpoint;
 import com.vertyll.freshly.web.security.RequireAnyPermission;
 import com.vertyll.freshly.web.security.RequirePermission;
@@ -42,7 +43,7 @@ final class OperationDescriptions implements OperationCustomizer, OpenApiCustomi
     private static final String PROBLEM = "Problem";
     private static final String LANGUAGE = "language";
     private static final String LANGUAGE_TAG = "bcp47";
-    private static final String URI_REFERENCE = "uri-reference";
+    private static final String URI = "uri";
 
     @Override
     public Operation customize(Operation operation, HandlerMethod endpoint) {
@@ -51,6 +52,15 @@ final class OperationDescriptions implements OperationCustomizer, OpenApiCustomi
                 .map(permission -> new SecurityRequirement().addList(BEARER, permission))
                 .toList()
         );
+        if (operation.getParameters() != null) {
+            operation.getParameters()
+                .stream()
+                .filter(parameter -> TotalCount.PREFER.equals(parameter.getName()))
+                .forEach(
+                    parameter -> parameter
+                        .description("With return=total-count the page says how many entries the list has.")
+                );
+        }
         Map<String, ApiResponse> responses = operation.getResponses();
         responses.forEach((status, response) -> {
             if (status.startsWith("4") || status.startsWith("5")) {
@@ -66,11 +76,9 @@ final class OperationDescriptions implements OperationCustomizer, OpenApiCustomi
         description.schema(
             PROBLEM,
             new ObjectSchema().description("A problem document of RFC 9457; what else it carries depends on its code.")
-                .addProperty("type", new StringSchema().format(URI_REFERENCE))
+                .addProperty("type", new StringSchema().format(URI))
                 .addProperty("title", new StringSchema())
                 .addProperty("status", new IntegerSchema())
-                .addProperty("detail", new StringSchema())
-                .addProperty("instance", new StringSchema().format(URI_REFERENCE))
                 .addProperty("code", new StringSchema().description("The key of the message to show."))
         );
         description.getComponents()
@@ -82,8 +90,7 @@ final class OperationDescriptions implements OperationCustomizer, OpenApiCustomi
         description.getComponents()
             .addHeaders(
                 "Location",
-                new Header().description("The address of what was created, relative to the request.")
-                    .schema(new StringSchema().format(URI_REFERENCE))
+                new Header().description("The address of what was created.").schema(new StringSchema().format(URI))
             );
         sayWhichFieldsAreLanguageTags(description);
     }

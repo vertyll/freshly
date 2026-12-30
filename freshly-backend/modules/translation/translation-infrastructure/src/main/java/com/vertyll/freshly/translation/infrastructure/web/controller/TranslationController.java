@@ -32,6 +32,7 @@ import com.vertyll.freshly.translation.infrastructure.web.dto.CatalogueResponseD
 import com.vertyll.freshly.translation.infrastructure.web.dto.OverrideTranslationRequestDto;
 import com.vertyll.freshly.web.http.ETagUtil;
 import com.vertyll.freshly.web.http.PageQuery;
+import com.vertyll.freshly.web.http.TotalCount;
 import com.vertyll.freshly.web.security.PublicEndpoint;
 import com.vertyll.freshly.web.security.RequirePermission;
 
@@ -110,9 +111,10 @@ public class TranslationController {
     public PagedResponse<TranslationEntry> list(
         @RequestParam(required = false) @Nullable String q,
         @RequestParam(required = false) @Nullable TranslationStatus status,
-        @Valid PageQuery page
+        @Valid PageQuery page,
+        @RequestHeader(name = TotalCount.PREFER, required = false) @Nullable String prefer
     ) {
-        return queries.list(q, status, page.toPageRequest(USUAL_LIMIT));
+        return queries.list(q, status, page.toPageRequest(USUAL_LIMIT, prefer));
     }
 
     @GetMapping("/orphans")

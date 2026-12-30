@@ -1,5 +1,8 @@
 package com.vertyll.freshly;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -7,16 +10,21 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
 
 import com.vertyll.freshly.authz.PermissionCatalogue;
 import com.vertyll.freshly.authz.PermissionDescriptor;
 import com.vertyll.freshly.i18n.IcuMessages;
 import com.vertyll.freshly.lang.error.DomainError;
+import com.vertyll.freshly.lang.error.ErrorKind;
 import com.vertyll.freshly.lang.i18n.TranslationCatalogue;
+import com.vertyll.freshly.web.error.Problems;
 
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
@@ -26,6 +34,10 @@ import com.tngtech.archunit.core.importer.ImportOption;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class ErrorMessageCoverageTest {
+
+    /** Speaks of a row of an imported spreadsheet, within the problem of the whole file. */
+    private static final String OF_A_ROW = "error.translation.importDuplicateKey";
+
     private final JavaClasses classes =
             new ClassFileImporter().withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
                 .importPackages("com.vertyll.freshly");
@@ -50,6 +62,31 @@ class ErrorMessageCoverageTest {
 
         assertThat(missing).as("error keys with no default; add them to the owning module's TranslationCatalogue")
             .isEmpty();
+    }
+
+    @Test
+    @DisplayName("every kind of problem is described in docs/problems.md")
+    void everyKindOfProblemIsDescribed() throws IOException {
+        String heading = "## ";
+        List<String> described = Files.readAllLines(Path.of("../docs/problems.md"))
+            .stream()
+            .filter(line -> line.startsWith(heading))
+            .map(line -> line.substring(heading.length()))
+            .toList();
+        Stream<String> ofDomains = errorCatalogues().stream()
+            .filter(error -> error.kind() != ErrorKind.MISCONFIGURED && !OF_A_ROW.equals(error.key()))
+            .map(DomainError::key);
+        Stream<String> ofTheApplication =
+                declaredDefaults().keySet().stream().filter(key -> key.startsWith("error.common."));
+
+        List<String> kinds =
+                Stream.concat(Stream.of("validation.unreadableBody"), Stream.concat(ofDomains, ofTheApplication))
+                    .distinct()
+                    .map(key -> Problems.of(HttpStatus.BAD_REQUEST, key, Map.of()))
+                    .filter(problem -> problem.getType() != null)
+                    .map(ProblemDetail::getTitle)
+                    .toList();
+        assertThat(described).containsExactlyInAnyOrderElementsOf(kinds);
     }
 
     @Test

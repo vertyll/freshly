@@ -12,8 +12,9 @@ package com.vertyll.freshly.lang.page;
  *
  * @param from where the page starts
  * @param limit how many entries to give at most
+ * @param counted whether the reader asks how many entries the whole list has
  */
-public record PageRequest(PageCursor from, int limit) {
+public record PageRequest(PageCursor from, int limit, boolean counted) {
 
     public static final int MAX_LIMIT = 100;
 
@@ -29,8 +30,8 @@ public record PageRequest(PageCursor from, int limit) {
         }
     }
 
-    /** A request for the start of a list. */
+    /** A request for the start of a list and the number of all its entries. */
     public static PageRequest first(int limit) {
-        return new PageRequest(PageCursor.FIRST, limit);
+        return new PageRequest(PageCursor.FIRST, limit, true);
     }
 }

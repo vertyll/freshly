@@ -52,7 +52,7 @@ public class SystemUserPersistenceAdapter implements SystemUserRepository {
         return PageResult
             .<SystemUserDocument>read(
                 pageRequest,
-                repository.count(),
+                repository::count,
                 document -> Map.of(ID, document.keycloakUserId()),
                 (from, limit) -> repository.findAllBy(Keysets.positionOf(from), Limit.of(limit), DEFAULT_SORT)
                     .getContent()

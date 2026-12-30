@@ -63,12 +63,12 @@ class UsersApiTest {
     }
 
     @Test
-    void aCreatedUserIsNamedRelativeToTheRequest() {
+    void aCreatedUserIsNamedByItsWholeAddress() {
         UUID user = UUID.randomUUID();
 
         MvcTestResult created = create(user);
 
-        assertThat(created).hasStatus(HttpStatus.CREATED).hasHeader("Location", "users/" + user);
+        assertThat(created).hasStatus(HttpStatus.CREATED).hasHeader("Location", "http://localhost:8080/users/" + user);
         assertThat(created).bodyJson().extractingPath("$.keycloak_user_id").isEqualTo(user.toString());
     }
 
@@ -125,7 +125,15 @@ class UsersApiTest {
         }
 
         assertThat(forward).hasSizeGreaterThanOrEqualTo(3).doesNotHaveDuplicates().isEqualTo(backward);
-        assertThat(get("/users?limit=2")).bodyJson().extractingPath("$.total").isEqualTo(forward.size());
+        assertThat(get("/users?limit=2")).headers()
+            .satisfies(headers -> assertThat(headers.getVary()).contains("Prefer"));
+        assertThat(get("/users?limit=2")).bodyJson().doesNotHavePath("$.total");
+        assertThat(
+            mvc.get()
+                .uri("/users?limit=2")
+                .header("Authorization", "Bearer " + ADMINISTRATOR)
+                .header("Prefer", "return=total-count")
+        ).bodyJson().extractingPath("$.total").isEqualTo(forward.size());
     }
 
     @Test

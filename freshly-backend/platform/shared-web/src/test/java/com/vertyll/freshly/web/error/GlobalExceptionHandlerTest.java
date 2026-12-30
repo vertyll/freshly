@@ -24,14 +24,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.mock.http.MockHttpInputMessage;
-import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.validation.BeanPropertyBindingResult;
 import org.springframework.validation.beanvalidation.SpringValidatorAdapter;
 import org.springframework.web.bind.MethodArgumentNotValidException;
-import org.springframework.web.context.request.ServletWebRequest;
-import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.server.ResponseStatusException;
@@ -52,8 +49,6 @@ class GlobalExceptionHandlerTest {
 
     private final GlobalExceptionHandler handler = new GlobalExceptionHandler();
 
-    private final WebRequest request = new ServletWebRequest(new MockHttpServletRequest("POST", "/things/1"));
-
     @BeforeAll
     static void startValidator() {
         factory = Validation.buildDefaultValidatorFactory();
@@ -68,18 +63,21 @@ class GlobalExceptionHandlerTest {
     @Test
     void aRefusalIsAnsweredWithTheStatusOfItsKindAndItsArguments() {
         ProblemDetail problem =
-                handler.handleDomainException(new DomainException(TestError.MISSING, Map.of("id", "x")), request);
+                handler.handleDomainException(new DomainException(TestError.MISSING, Map.of("id", "x")));
 
         assertThat(problem.getStatus()).isEqualTo(404);
-        assertThat(problem.getType()).isEqualTo(URI.create("urn:freshly:error:" + KEY));
+        assertThat(problem.getType()).isEqualTo(
+            URI.create("https://github.com/vertyll/freshly/blob/main/freshly-backend/docs/problems.md#test-refused")
+        );
         assertThat(problem.getDetail()).isNull();
-        assertThat(problem.getInstance()).isEqualTo(URI.create("/things/1"));
+        assertThat(problem.getInstance()).isNull();
+        assertThat(problem.getTitle()).isEqualTo("Test refused");
         assertThat(problem.getProperties()).containsEntry("code", KEY).containsEntry("params", Map.of("id", "x"));
     }
 
     @Test
     void aRefusalWithoutArgumentsPublishesNone() {
-        ProblemDetail problem = handler.handleDomainException(new DomainException(TestError.BROKEN), request);
+        ProblemDetail problem = handler.handleDomainException(new DomainException(TestError.BROKEN));
 
         assertThat(problem.getStatus()).isEqualTo(500);
         assertThat(problem.getProperties()).doesNotContainKey("params");
@@ -87,9 +85,8 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void beingRefusedAndNotBeingSignedInAreToldApart() {
-        assertThat(handler.handleAccessDenied(new AccessDeniedException("no"), request).getStatus()).isEqualTo(403);
-        assertThat(handler.handleUnauthenticated(new BadCredentialsException("no"), request).getStatus())
-            .isEqualTo(401);
+        assertThat(handler.handleAccessDenied(new AccessDeniedException("no")).getStatus()).isEqualTo(403);
+        assertThat(handler.handleUnauthenticated(new BadCredentialsException("no")).getStatus()).isEqualTo(401);
     }
 
     @Test
@@ -99,8 +96,8 @@ class GlobalExceptionHandlerTest {
         new SpringValidatorAdapter(validator).validate(form, result);
         Method method = Endpoint.class.getDeclaredMethod("accept", Form.class);
 
-        ProblemDetail problem = handler
-            .handleValidation(new MethodArgumentNotValidException(new MethodParameter(method, 0), result), request);
+        ProblemDetail problem =
+                handler.handleValidation(new MethodArgumentNotValidException(new MethodParameter(method, 0), result));
 
         assertThat(problem.getStatus()).isEqualTo(400);
         assertThat(problem.getProperties()).containsEntry("code", "error.common.validationFailed");
@@ -115,14 +112,14 @@ class GlobalExceptionHandlerTest {
         ConstraintViolationException exception =
                 new ConstraintViolationException(validator.validate(new Wrapper(new Form("abc", ""))));
 
-        ProblemDetail problem = handler.handleConstraintViolation(exception, request);
+        ProblemDetail problem = handler.handleConstraintViolation(exception);
 
         assertThat(fieldsOf(problem)).containsExactly(new FieldViolation("email", "validation.required", Map.of()));
     }
 
     @Test
     void noViolationsMeanNoFieldList() {
-        ProblemDetail problem = handler.handleConstraintViolation(new ConstraintViolationException(Set.of()), request);
+        ProblemDetail problem = handler.handleConstraintViolation(new ConstraintViolationException(Set.of()));
 
         assertThat(problem.getProperties()).doesNotContainKey("fields");
     }
@@ -138,7 +135,7 @@ class GlobalExceptionHandlerTest {
             new NumberFormatException()
         );
 
-        ProblemDetail problem = handler.handleTypeMismatch(exception, request);
+        ProblemDetail problem = handler.handleTypeMismatch(exception);
 
         assertThat(fieldsOf(problem))
             .containsExactly(new FieldViolation("page", "validation.typeMismatch", Map.of("parameter", "page")));
@@ -149,7 +146,7 @@ class GlobalExceptionHandlerTest {
         HttpMessageNotReadableException exception =
                 new HttpMessageNotReadableException("<script>", new MockHttpInputMessage(new byte[0]));
 
-        ProblemDetail problem = handler.handleUnreadableBody(exception, request);
+        ProblemDetail problem = handler.handleUnreadableBody(exception);
 
         assertThat(problem.getStatus()).isEqualTo(400);
         assertThat(problem.toString()).doesNotContain("<script>");
@@ -157,23 +154,22 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void aLostRaceAndADuplicateAreConflicts() {
-        assertThat(
-            handler.handleConcurrentModification(new OptimisticLockingFailureException("x"), request).getStatus()
-        ).isEqualTo(409);
-        assertThat(handler.handleDuplicate(new DuplicateKeyException("index uk_email"), request).toString())
+        assertThat(handler.handleConcurrentModification(new OptimisticLockingFailureException("x")).getStatus())
+            .isEqualTo(409);
+        assertThat(handler.handleDuplicate(new DuplicateKeyException("index uk_email")).toString())
             .doesNotContain("uk_email");
     }
 
     @Test
     void anUploadOverTheLimitIsTooLarge() {
-        ProblemDetail problem = handler.handleUploadTooLarge(new MaxUploadSizeExceededException(1L), request);
+        ProblemDetail problem = handler.handleUploadTooLarge(new MaxUploadSizeExceededException(1L));
 
         assertThat(problem.getStatus()).isEqualTo(HttpStatus.CONTENT_TOO_LARGE.value());
     }
 
     @Test
     void aFailureSpringAlreadyAnsweredKeepsItsStatus() {
-        ProblemDetail problem = handler.handleUnexpected(new ResponseStatusException(HttpStatus.NOT_FOUND), request);
+        ProblemDetail problem = handler.handleUnexpected(new ResponseStatusException(HttpStatus.NOT_FOUND));
 
         assertThat(problem.getStatus()).isEqualTo(404);
         assertThat(problem.getProperties()).isNull();
@@ -181,7 +177,7 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void anythingUnknownIsAnInternalErrorThatTellsTheCallerNothing() {
-        ProblemDetail problem = handler.handleUnexpected(new IllegalStateException("the password is 123"), request);
+        ProblemDetail problem = handler.handleUnexpected(new IllegalStateException("the password is 123"));
 
         assertThat(problem.getStatus()).isEqualTo(500);
         assertThat(problem.toString()).contains("error.common.unexpectedError").doesNotContain("the password is 123");

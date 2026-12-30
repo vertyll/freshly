@@ -59,7 +59,7 @@ public class AirQualityHistoryPersistenceAdapter implements AirQualityHistoryRep
         return PageResult
             .<AirQualityMeasurementDocument>read(
                 page,
-                repository.countByStationIdAndMeasuredAtBetween(stationId, from, to),
+                () -> repository.countByStationIdAndMeasuredAtBetween(stationId, from, to),
                 document -> Map.of(MEASURED_AT, document.measuredAt(), ID, document.id()),
                 (cursor, limit) -> repository
                     .findByStationIdAndMeasuredAtBetween(

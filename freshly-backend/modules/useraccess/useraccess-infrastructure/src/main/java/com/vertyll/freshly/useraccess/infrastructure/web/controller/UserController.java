@@ -1,6 +1,5 @@
 package com.vertyll.freshly.useraccess.infrastructure.web.controller;
 
-import java.net.URI;
 import java.util.UUID;
 
 import jakarta.validation.Valid;
@@ -35,6 +34,8 @@ import com.vertyll.freshly.useraccess.infrastructure.web.dto.UpdateUserRequestDt
 import com.vertyll.freshly.useraccess.infrastructure.web.dto.UpdateUserRolesRequestDto;
 import com.vertyll.freshly.web.http.ETagUtil;
 import com.vertyll.freshly.web.http.PageQuery;
+import com.vertyll.freshly.web.http.TotalCount;
+import com.vertyll.freshly.web.paging.RequestAddress;
 import com.vertyll.freshly.web.security.RequireAnyPermission;
 import com.vertyll.freshly.web.security.RequirePermission;
 
@@ -59,6 +60,7 @@ public class UserController {
     private final UserAccessCommandUseCase commands;
     private final UserAccessQueryUseCase queries;
     private final PermissionEvaluator permissions;
+    private final RequestAddress address;
 
     @PostMapping
     @RequirePermission(UserAccessPermission.Values.USERS_CREATE)
@@ -76,7 +78,7 @@ public class UserController {
     public ResponseEntity<UserResponse> createUser(@Valid @RequestBody CreateUserRequestDto request) {
         UserResponse body = commands.createUser(request.toCommand());
 
-        return ResponseEntity.created(URI.create("users/" + body.keycloakUserId()))
+        return ResponseEntity.created(address.of(body.keycloakUserId()))
             .eTag(ETagUtil.buildWeakETag(body.version()))
             .body(body);
     }
@@ -101,8 +103,11 @@ public class UserController {
     @GetMapping
     @RequirePermission(UserAccessPermission.Values.USERS_READ)
     @Operation(summary = "Get the users by pages")
-    public PagedResponse<UserResponse> listUsers(@Valid PageQuery page) {
-        return queries.listUsers(page.toPageRequest(USUAL_LIMIT));
+    public PagedResponse<UserResponse> listUsers(
+        @Valid PageQuery page,
+        @RequestHeader(name = TotalCount.PREFER, required = false) @Nullable String prefer
+    ) {
+        return queries.listUsers(page.toPageRequest(USUAL_LIMIT, prefer));
     }
 
     @PatchMapping(

@@ -199,16 +199,16 @@ Every refusal answers as an **RFC 9457 problem document** (`application/problem+
 
 ```json
 {
-  "type":     "urn:freshly:error:error.useraccess.userNotFound",
-  "title":    "Not Found",
-  "status":   404,
-  "instance": "/users/7d1c9a52-3a43-4c34-9a8f-2f5d7c6f1b10",
-  "code":     "error.useraccess.userNotFound"
+  "type":   "https://github.com/vertyll/freshly/blob/main/freshly-backend/docs/problems.md#user-not-found",
+  "title":  "User not found",
+  "status": 404,
+  "code":   "error.user.notFound"
 }
 ```
 
-`type` is what a client branches on; `code` repeats the bare key so it need not parse the
-URI, and the client translates it. Validation failures add a `fields` member, and a
+`type` is what a client branches on: the address of what this kind of problem means, in
+[Problems](problems.md). A problem that says no more than its status has none, which means
+`about:blank`. `code` is the key the client translates. Validation failures add a `fields` member, and a
 `DomainException` carrying interpolation arguments adds `params`.
 
 The endpoints keep to one shape:
@@ -230,10 +230,12 @@ The endpoints keep to one shape:
   tag of the translations is weak, `W/"…"`.
 - An identifier is a string in JSON, whatever the domain keeps; a path whose identifier is none answers `404`.
 - `PUT` takes the whole resource and `PATCH` a JSON Merge Patch, `application/merge-patch+json`.
-- What `POST` creates is named in `Location`, relative to the request.
-- A page is `{ items, total, self, first, prev, next, last }`: the resources, how many there are in all, and the whole
+- What `POST` creates is named in `Location` by its whole address, which begins with `API_PUBLIC_URL`.
+- A page is `{ items, self, first, prev, next, last }`: the resources and the whole
   addresses of the pages one can go to. `prev` is left out on the first page and `next` on the last. `?limit=` says how
   many to give, up to 100, which `PageQuery` in `shared-web` checks.
+- `Prefer: return=total-count` (RFC 7240) asks how many entries the list has, and the page then has it in `total`.
+  Counting reads the whole list, so it is done only for who shows the number.
 - A page starts from a cursor, the `?cursor=` in those addresses, rather than from a number of entries to skip, so
   nothing repeats and nothing is left out while others change the list. `PageResult.read` reads the page, and
   `CursorSeal` in `shared-web` encrypts the cursor with `CURSOR_KEY` and binds it to the path, the filters and the

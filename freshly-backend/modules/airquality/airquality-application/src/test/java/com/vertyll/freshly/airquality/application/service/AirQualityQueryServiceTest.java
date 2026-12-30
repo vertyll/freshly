@@ -158,7 +158,7 @@ class AirQualityQueryServiceTest {
 
         @Override
         public PageResult<AirQualityMeasurement> findByStation(int stationId, AnalysisWindow window, PageRequest page) {
-            return new PageResult<>(List.of(MEASUREMENT), 1, page.from(), null, null);
+            return new PageResult<>(List.of(MEASUREMENT), 1L, page.from(), null, null);
         }
 
         @Override

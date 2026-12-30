@@ -19,7 +19,14 @@ import com.vertyll.freshly.lang.page.PageRequest;
  * @param limit how many entries to give at most; each list has its own usual number
  */
 public record PageQuery(@Nullable PageCursor cursor, @Nullable @Min(1) @Max(PageRequest.MAX_LIMIT) Integer limit) {
-    public PageRequest toPageRequest(int usualLimit) {
-        return new PageRequest(cursor == null ? PageCursor.FIRST : cursor, limit == null ? usualLimit : limit);
+    /**
+     * @param prefer the header {@link TotalCount#PREFER}
+     */
+    public PageRequest toPageRequest(int usualLimit, @Nullable String prefer) {
+        return new PageRequest(
+            cursor == null ? PageCursor.FIRST : cursor,
+            limit == null ? usualLimit : limit,
+            TotalCount.isAskedForBy(prefer)
+        );
     }
 }

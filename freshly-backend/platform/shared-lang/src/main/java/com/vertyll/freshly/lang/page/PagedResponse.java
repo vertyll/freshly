@@ -43,13 +43,13 @@ import org.jspecify.annotations.Nullable;
  * <p>
  * The cursors are written as whole addresses, which a client follows as they are.
  *
- * @param total how many entries the whole list has
+ * @param total how many entries the whole list has, or {@code null} when the reader does not ask for it
  * @param prev the page before this one, or {@code null} on the first
  * @param next the page after this one, or {@code null} on the last
  */
 public record PagedResponse<T>(
     List<T> items,
-    long total,
+    @Nullable Long total,
     PageCursor self,
     PageCursor first,
     @Nullable PageCursor prev,

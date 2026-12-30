@@ -22,7 +22,6 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
@@ -50,24 +49,18 @@ import lombok.extern.slf4j.Slf4j;
 public class GlobalExceptionHandler {
     static final int ADVICE_ORDER = Ordered.HIGHEST_PRECEDENCE + 10;
 
-    private static final String ACCESS_DENIED = "error.security.accessDenied";
-    private static final String UNAUTHENTICATED = "error.security.unauthenticated";
     private static final String VALIDATION_FAILED = "error.common.validationFailed";
-    private static final String UNEXPECTED_ERROR = "error.common.unexpectedError";
     private static final String UNREADABLE_BODY = "validation.unreadableBody";
     private static final String VALIDATION_INVALID = "validation.invalid";
     private static final String TYPE_MISMATCH = "validation.typeMismatch";
-    private static final String NOT_FOUND = "error.common.notFound";
     private static final String CONCURRENT_MODIFICATION = "error.common.concurrentModification";
     private static final String ALREADY_EXISTS = "error.common.alreadyExists";
-    private static final String UPLOAD_TOO_LARGE = "error.common.uploadTooLarge";
 
     private static final String FIELDS = "fields";
     private static final String PARAMS = "params";
-    private static final String URI_PREFIX = "uri=";
 
     @ExceptionHandler(DomainException.class)
-    public ProblemDetail handleDomainException(DomainException exception, WebRequest request) {
+    public ProblemDetail handleDomainException(DomainException exception) {
         HttpStatus status = ErrorHttpStatusMapper.statusOf(exception.error().kind());
 
         if (exception.error().kind() == ErrorKind.MISCONFIGURED) {
@@ -76,10 +69,9 @@ public class GlobalExceptionHandler {
             log.debug("Rejected request: {} params={}", exception.error().key(), exception.params());
         }
 
-        return problem(
+        return Problems.of(
             status,
             exception.error().key(),
-            request,
             exception.params().isEmpty() ? Map.of() : Map.of(PARAMS, exception.params())
         );
     }
@@ -93,15 +85,15 @@ public class GlobalExceptionHandler {
      * small information leak repeated on every endpoint.
      */
     @ExceptionHandler(AccessDeniedException.class)
-    public ProblemDetail handleAccessDenied(AccessDeniedException exception, WebRequest request) {
+    public ProblemDetail handleAccessDenied(AccessDeniedException exception) {
         log.debug("Access denied", exception);
-        return problem(HttpStatus.FORBIDDEN, ACCESS_DENIED, request, Map.of());
+        return Problems.of(HttpStatus.FORBIDDEN, Problems.ACCESS_DENIED, Map.of());
     }
 
     @ExceptionHandler(AuthenticationException.class)
-    public ProblemDetail handleUnauthenticated(AuthenticationException exception, WebRequest request) {
+    public ProblemDetail handleUnauthenticated(AuthenticationException exception) {
         log.debug("Unauthenticated request", exception);
-        return problem(HttpStatus.UNAUTHORIZED, UNAUTHENTICATED, request, Map.of());
+        return Problems.of(HttpStatus.UNAUTHORIZED, Problems.UNAUTHENTICATED, Map.of());
     }
 
     /**
@@ -113,7 +105,7 @@ public class GlobalExceptionHandler {
      * with the constraint's {@code params}.
      */
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ProblemDetail handleValidation(MethodArgumentNotValidException exception, WebRequest request) {
+    public ProblemDetail handleValidation(MethodArgumentNotValidException exception) {
         List<FieldViolation> fields = new ArrayList<>();
 
         for (FieldError error : exception.getBindingResult().getFieldErrors()) {
@@ -131,12 +123,12 @@ public class GlobalExceptionHandler {
         }
 
         log.debug("Validation rejected {} field(s)", fields.size());
-        return validationProblem(fields, request);
+        return validationProblem(fields);
     }
 
     /** Bean validation on a query parameter or path variable, rather than on a body. */
     @ExceptionHandler(ConstraintViolationException.class)
-    public ProblemDetail handleConstraintViolation(ConstraintViolationException exception, WebRequest request) {
+    public ProblemDetail handleConstraintViolation(ConstraintViolationException exception) {
         List<FieldViolation> fields = new ArrayList<>();
 
         for (ConstraintViolation<?> violation : exception.getConstraintViolations()) {
@@ -147,7 +139,7 @@ public class GlobalExceptionHandler {
         }
 
         log.debug("Constraint violation on {} field(s)", fields.size());
-        return validationProblem(fields, request);
+        return validationProblem(fields);
     }
 
     /**
@@ -158,14 +150,14 @@ public class GlobalExceptionHandler {
      * as the identifier of a resource that does not exist would.
      */
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
-    public ProblemDetail handleTypeMismatch(MethodArgumentTypeMismatchException exception, WebRequest request) {
+    public ProblemDetail handleTypeMismatch(MethodArgumentTypeMismatchException exception) {
         log.debug("Unparseable request parameter '{}'", exception.getName());
         if (exception.getParameter().hasParameterAnnotation(PathVariable.class)) {
-            return problem(HttpStatus.NOT_FOUND, NOT_FOUND, request, Map.of());
+            return Problems.of(HttpStatus.NOT_FOUND, Problems.NOT_FOUND, Map.of());
         }
 
         Map<String, Object> params = Map.of("parameter", exception.getName());
-        return validationProblem(List.of(new FieldViolation(exception.getName(), TYPE_MISMATCH, params)), request);
+        return validationProblem(List.of(new FieldViolation(exception.getName(), TYPE_MISMATCH, params)));
     }
 
     /**
@@ -177,10 +169,10 @@ public class GlobalExceptionHandler {
      * reflect unsanitized request content into a response.
      */
     @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ProblemDetail handleUnreadableBody(HttpMessageNotReadableException exception, WebRequest request) {
+    public ProblemDetail handleUnreadableBody(HttpMessageNotReadableException exception) {
         log.debug("Unreadable request body", exception);
 
-        return problem(HttpStatus.BAD_REQUEST, UNREADABLE_BODY, request, Map.of());
+        return Problems.of(HttpStatus.BAD_REQUEST, UNREADABLE_BODY, Map.of());
     }
 
     /**
@@ -197,9 +189,9 @@ public class GlobalExceptionHandler {
      * 500, which invites a client to retry something that was never the server's fault.
      */
     @ExceptionHandler(OptimisticLockingFailureException.class)
-    public ProblemDetail handleConcurrentModification(OptimisticLockingFailureException exception, WebRequest request) {
+    public ProblemDetail handleConcurrentModification(OptimisticLockingFailureException exception) {
         log.debug("Concurrent modification", exception);
-        return problem(HttpStatus.CONFLICT, CONCURRENT_MODIFICATION, request, Map.of());
+        return Problems.of(HttpStatus.CONFLICT, CONCURRENT_MODIFICATION, Map.of());
     }
 
     /**
@@ -215,16 +207,16 @@ public class GlobalExceptionHandler {
      * index name and the offending document, and both are ours, not the caller's business.
      */
     @ExceptionHandler(DuplicateKeyException.class)
-    public ProblemDetail handleDuplicate(DuplicateKeyException exception, WebRequest request) {
+    public ProblemDetail handleDuplicate(DuplicateKeyException exception) {
         log.debug("Unique index refused a write", exception);
-        return problem(HttpStatus.CONFLICT, ALREADY_EXISTS, request, Map.of());
+        return Problems.of(HttpStatus.CONFLICT, ALREADY_EXISTS, Map.of());
     }
 
     /** An upload over the configured ceiling, which is a 413 and not a server fault. */
     @ExceptionHandler(MaxUploadSizeExceededException.class)
-    public ProblemDetail handleUploadTooLarge(MaxUploadSizeExceededException exception, WebRequest request) {
+    public ProblemDetail handleUploadTooLarge(MaxUploadSizeExceededException exception) {
         log.debug("Upload exceeded the configured maximum", exception);
-        return problem(HttpStatus.CONTENT_TOO_LARGE, UPLOAD_TOO_LARGE, request, Map.of());
+        return Problems.of(HttpStatus.CONTENT_TOO_LARGE, Problems.UPLOAD_TOO_LARGE, Map.of());
     }
 
     /**
@@ -242,7 +234,7 @@ public class GlobalExceptionHandler {
      * none. A client reads {@code status} for these, which is what it means.
      */
     @ExceptionHandler(Exception.class)
-    public ProblemDetail handleUnexpected(Exception exception, WebRequest request) {
+    public ProblemDetail handleUnexpected(Exception exception) {
         if (exception instanceof ErrorResponse errorResponse) {
             log.debug(
                 "Rejected by the framework: {} {}",
@@ -253,30 +245,12 @@ public class GlobalExceptionHandler {
         }
 
         log.error("Unhandled exception", exception);
-        return problem(HttpStatus.INTERNAL_SERVER_ERROR, UNEXPECTED_ERROR, request, Map.of());
+        return Problems.of(HttpStatus.INTERNAL_SERVER_ERROR, Problems.UNEXPECTED_ERROR, Map.of());
     }
 
-    private static ProblemDetail validationProblem(List<FieldViolation> fields, WebRequest request) {
-        return problem(
-            HttpStatus.BAD_REQUEST,
-            VALIDATION_FAILED,
-            request,
-            fields.isEmpty() ? Map.of() : Map.of(FIELDS, fields)
-        );
-    }
-
-    private static ProblemDetail problem(
-        HttpStatus status,
-        String code,
-        WebRequest request,
-        Map<String, Object> properties
-    ) {
-        return Problems.of(status, code, instanceOf(request), properties);
-    }
-
-    private static String instanceOf(WebRequest request) {
-        String description = request.getDescription(false);
-        return description.startsWith(URI_PREFIX) ? description.substring(URI_PREFIX.length()) : description;
+    private static ProblemDetail validationProblem(List<FieldViolation> fields) {
+        return Problems
+            .of(HttpStatus.BAD_REQUEST, VALIDATION_FAILED, fields.isEmpty() ? Map.of() : Map.of(FIELDS, fields));
     }
 
     private static String constraintCodeOf(FieldError error) {

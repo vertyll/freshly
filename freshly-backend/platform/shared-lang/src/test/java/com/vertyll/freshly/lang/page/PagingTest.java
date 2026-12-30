@@ -2,6 +2,9 @@ package com.vertyll.freshly.lang.page;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.LongSupplier;
 
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
@@ -23,7 +26,7 @@ class PagingTest {
 
     @Test
     void aNegativeTotalIsRefused() {
-        assertThatThrownBy(() -> new PageResult<>(List.of(), -1, PageCursor.FIRST, null, null))
+        assertThatThrownBy(() -> new PageResult<>(List.of(), -1L, PageCursor.FIRST, null, null))
             .isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -96,6 +99,24 @@ class PagingTest {
     }
 
     @Test
+    void theEntriesAreCountedOnlyForWhoAsksOrToFindTheLastPage() {
+        AtomicInteger counts = new AtomicInteger();
+        LongSupplier count = () -> {
+            counts.incrementAndGet();
+            return list.size();
+        };
+        PageResult.Reader<String> none = (_, _) -> List.of();
+
+        PageResult<String> first = PageResult
+            .read(new PageRequest(PageCursor.FIRST, LIMIT, false), count, text -> Map.of("text", text), none);
+        assertThat(first.totalElements()).isNull();
+        assertThat(counts).hasValue(0);
+
+        PageResult.read(new PageRequest(PageCursor.LAST, LIMIT, false), count, text -> Map.of("text", text), none);
+        assertThat(counts).hasValue(1);
+    }
+
+    @Test
     void theAnswerKeepsWhereThePageStands() {
         PageResult<String> second = page(page(PageCursor.FIRST).next());
 
@@ -114,6 +135,6 @@ class PagingTest {
         if (from == null) {
             throw new AssertionError("There is no such page");
         }
-        return PageResult.of(list, new PageRequest(from, LIMIT), "text", text -> text);
+        return PageResult.of(list, new PageRequest(from, LIMIT, true), "text", text -> text);
     }
 }

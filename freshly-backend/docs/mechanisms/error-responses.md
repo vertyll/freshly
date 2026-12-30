@@ -12,7 +12,8 @@ Each rejected field carries a key instead, and is named as the client sent it, i
 
 ```json
 {
-  "type":   "urn:freshly:error:error.common.validationFailed",
+  "type":   "https://github.com/vertyll/freshly/blob/main/freshly-backend/docs/problems.md#validation-failed",
+  "title":  "Validation failed",
   "status": 400,
   "code":   "error.common.validationFailed",
   "fields": [
@@ -26,6 +27,10 @@ Each rejected field carries a key instead, and is named as the client sent it, i
 `GET /translations/{language}`, so it looks `code` up there and renders the ICU pattern with `params`. A refusal is
 the same document in every language: it can be compared, cached and logged, and the wording an administrator changes
 reaches the reader without the error path reading the store. `detail`, optional in RFC 9457, is therefore left out.
+
+**`type` is the address of a page that explains the problem.** Each kind has a section in
+[Problems](../problems.md), whose heading is also its `title`. A refusal that says no more than its status, such as a
+missing permission, has no `type`, which means `about:blank`.
 
 **Keys are derived from the constraint type, not written on the annotation.** The obvious
 approach is `@Size(message = "{validation.username.tooLong}")`, and it permanently excludes

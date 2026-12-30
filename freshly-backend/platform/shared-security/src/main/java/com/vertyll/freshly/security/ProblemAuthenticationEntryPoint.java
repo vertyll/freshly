@@ -39,9 +39,6 @@ import tools.jackson.databind.json.JsonMapper;
 @RequiredArgsConstructor
 public class ProblemAuthenticationEntryPoint implements AuthenticationEntryPoint, AccessDeniedHandler {
 
-    private static final String UNAUTHENTICATED = "error.security.unauthenticated";
-    private static final String ACCESS_DENIED = "error.security.accessDenied";
-
     private final JsonMapper jsonMapper;
 
     @Override
@@ -50,7 +47,7 @@ public class ProblemAuthenticationEntryPoint implements AuthenticationEntryPoint
         HttpServletResponse response,
         AuthenticationException authException
     ) throws IOException {
-        write(request, response, HttpStatus.UNAUTHORIZED, UNAUTHENTICATED);
+        write(response, HttpStatus.UNAUTHORIZED, Problems.UNAUTHENTICATED);
     }
 
     @Override
@@ -59,16 +56,11 @@ public class ProblemAuthenticationEntryPoint implements AuthenticationEntryPoint
         HttpServletResponse response,
         AccessDeniedException accessDeniedException
     ) throws IOException {
-        write(request, response, HttpStatus.FORBIDDEN, ACCESS_DENIED);
+        write(response, HttpStatus.FORBIDDEN, Problems.ACCESS_DENIED);
     }
 
-    private void write(
-        HttpServletRequest request,
-        HttpServletResponse response,
-        HttpStatus status,
-        String code
-    ) throws IOException {
-        ProblemDetail problem = Problems.of(status, code, request.getRequestURI(), Map.of());
+    private void write(HttpServletResponse response, HttpStatus status, String code) throws IOException {
+        ProblemDetail problem = Problems.of(status, code, Map.of());
 
         response.setStatus(status.value());
         response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);

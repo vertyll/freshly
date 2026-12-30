@@ -4,6 +4,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.function.LongSupplier;
 
 import org.jspecify.annotations.Nullable;
 
@@ -23,14 +24,14 @@ import static java.util.Objects.requireNonNull;
  * is the crossing point, and the only place both are named.
  *
  * @param <T> a domain model
- * @param totalElements how many entries the whole list has
+ * @param totalElements how many entries the whole list has, or {@code null} when the request does not ask for it
  * @param self where this page starts
  * @param prev where the page before it starts, or {@code null} when this is the first
  * @param next where the page after it starts, or {@code null} when this is the last
  */
 public record PageResult<T>(
     List<T> content,
-    long totalElements,
+    @Nullable Long totalElements,
     PageCursor self,
     @Nullable PageCursor prev,
     @Nullable PageCursor next
@@ -40,7 +41,7 @@ public record PageResult<T>(
 
     public PageResult {
         content = List.copyOf(requireNonNull(content, CONTENT_CANNOT_BE_NULL));
-        if (totalElements < 0) {
+        if (totalElements != null && totalElements < 0) {
             throw new IllegalArgumentException(TOTAL_NEGATIVE);
         }
     }
@@ -52,32 +53,35 @@ public record PageResult<T>(
     }
 
     /**
-     * Reads a page of a list that has {@code total} entries.
+     * Reads a page of a list.
      *
+     * @param count counts the entries of the whole list; asked only when it has to be, as that reads all of them
      * @param keysOf the values of the fields the list is sorted by, which together belong to one entry only
      */
     public static <T> PageResult<T> read(
         PageRequest request,
-        long total,
+        LongSupplier count,
         Function<T, Map<String, Object>> keysOf,
         Reader<T> reader
     ) {
         PageCursor from = request.from();
-        int limit = from.equals(PageCursor.LAST) ? remaining(total, request.limit()) : request.limit();
+        if (from.equals(PageCursor.LAST)) {
+            return last(request, count.getAsLong(), keysOf, reader);
+        }
+        Long total = request.counted() ? count.getAsLong() : null;
+        int limit = request.limit();
         // One more than the page holds says whether the list goes on.
         List<T> read = reader.read(from, limit + 1);
         boolean more = read.size() > limit;
         if (!from.backward()) {
             return forward(from, total, more ? read.subList(0, limit) : read, more, keysOf);
         }
-        List<T> page = more ? read.subList(1, read.size()) : read;
-        if (page.size() < limit && !from.equals(PageCursor.LAST)) {
+        if (read.size() < limit) {
             // Fewer than fit are left before the entry, so the page is filled from the start of the list.
-            return read(PageRequest.first(limit), total, keysOf, reader);
+            return read(new PageRequest(PageCursor.FIRST, limit, request.counted()), count, keysOf, reader);
         }
-        PageCursor prev = more ? before(page, keysOf) : null;
-        PageCursor next = from.equals(PageCursor.LAST) ? null : after(page, keysOf);
-        return new PageResult<>(page, total, from, prev, next);
+        List<T> page = more ? read.subList(1, read.size()) : read;
+        return new PageResult<>(page, total, from, more ? before(page, keysOf) : null, after(page, keysOf));
     }
 
     /**
@@ -87,7 +91,7 @@ public record PageResult<T>(
      */
     public static <T> PageResult<T> of(List<T> list, PageRequest request, String field, Function<T, String> textOf) {
         List<T> sorted = list.stream().sorted(Comparator.comparing(textOf)).toList();
-        return read(request, sorted.size(), entry -> Map.of(field, textOf.apply(entry)), (from, limit) -> {
+        return read(request, sorted::size, entry -> Map.of(field, textOf.apply(entry)), (from, limit) -> {
             Object text = from.keys().get(field);
             List<T> found = sorted.stream()
                 .filter(entry -> text == null || isBeyond(from, textOf.apply(entry).compareTo(text.toString())))
@@ -106,9 +110,28 @@ public record PageResult<T>(
         return new PageResult<>(content.stream().<R>map(mapper).toList(), totalElements, self, prev, next);
     }
 
+    private static <T> PageResult<T> last(
+        PageRequest request,
+        long total,
+        Function<T, Map<String, Object>> keysOf,
+        Reader<T> reader
+    ) {
+        int limit = remaining(total, request.limit());
+        List<T> read = reader.read(PageCursor.LAST, limit + 1);
+        boolean more = read.size() > limit;
+        List<T> page = more ? read.subList(1, read.size()) : read;
+        return new PageResult<>(
+            page,
+            request.counted() ? total : null,
+            PageCursor.LAST,
+            more ? before(page, keysOf) : null,
+            null
+        );
+    }
+
     private static <T> PageResult<T> forward(
         PageCursor from,
-        long total,
+        @Nullable Long total,
         List<T> page,
         boolean more,
         Function<T, Map<String, Object>> keysOf

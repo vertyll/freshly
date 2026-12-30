@@ -6,10 +6,12 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -29,6 +31,7 @@ import com.vertyll.freshly.airquality.domain.model.SearchRadius;
 import com.vertyll.freshly.lang.page.ListResponse;
 import com.vertyll.freshly.lang.page.PagedResponse;
 import com.vertyll.freshly.web.http.PageQuery;
+import com.vertyll.freshly.web.http.TotalCount;
 import com.vertyll.freshly.web.security.PublicEndpoint;
 import com.vertyll.freshly.web.security.RequirePermission;
 
@@ -64,11 +67,12 @@ public class AirQualityController {
     public PagedResponse<MeasurementResponse> history(
         @PathVariable int stationId,
         @RequestParam(defaultValue = DEFAULT_DAYS) @Min(1) @Max(90) int days,
-        @Valid PageQuery page
+        @Valid PageQuery page,
+        @RequestHeader(name = TotalCount.PREFER, required = false) @Nullable String prefer
     ) {
         AnalysisWindow window = AnalysisWindow.ofDaysStrict(days);
 
-        return queries.historyFor(stationId, window, page.toPageRequest(USUAL_LIMIT));
+        return queries.historyFor(stationId, window, page.toPageRequest(USUAL_LIMIT, prefer));
     }
 
     @GetMapping("/stations/{stationId}/statistics")

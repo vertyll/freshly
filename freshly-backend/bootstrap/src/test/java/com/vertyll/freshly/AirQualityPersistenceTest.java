@@ -182,7 +182,8 @@ class AirQualityPersistenceTest {
             .isEqualTo(NOON.plusSeconds(60));
         PageCursor next = page.next();
         assertThat(next).isNotNull();
-        assertThat(history.findByStation(KRAKOW.id(), THE_DAY, new PageRequest(next, 1)).content()).singleElement()
+        assertThat(history.findByStation(KRAKOW.id(), THE_DAY, new PageRequest(next, 1, true)).content())
+            .singleElement()
             .extracting(AirQualityMeasurement::measuredAt)
             .isEqualTo(NOON);
     }
