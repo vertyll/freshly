@@ -12,7 +12,8 @@ public final class TotalCount {
 
     public static final String PREFER = "Prefer";
 
-    private static final String PREFERENCE = "return=total-count";
+    public static final String PREFERENCE_APPLIED = "Preference-Applied";
+    public static final String PREFERENCE = "return=total-count";
 
     private TotalCount() {
     }

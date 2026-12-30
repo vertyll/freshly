@@ -234,7 +234,8 @@ The endpoints keep to one shape:
 - A page is `{ items, self, first, prev, next, last }`: the resources and the whole
   addresses of the pages one can go to. `prev` is left out on the first page and `next` on the last. `?limit=` says how
   many to give, up to 100, which `PageQuery` in `shared-web` checks.
-- `Prefer: return=total-count` (RFC 7240) asks how many entries the list has, and the page then has it in `total`.
+- `Prefer: return=total-count` (RFC 7240) asks how many entries the list has, and the page then has it in `total`
+  and says `Preference-Applied: return=total-count`.
   Counting reads the whole list, so it is done only for who shows the number.
 - A page starts from a cursor, the `?cursor=` in those addresses, rather than from a number of entries to skip, so
   nothing repeats and nothing is left out while others change the list. `PageResult.read` reads the page, and

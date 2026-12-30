@@ -13,7 +13,10 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyAdvice;
 import com.vertyll.freshly.lang.page.PagedResponse;
 import com.vertyll.freshly.web.http.TotalCount;
 
-/** Tells a cache that a page with the total is not the answer to who did not ask for it. */
+/**
+ * Says which preference the page honors (RFC 7240), and tells a cache that a page with the total is not the answer to
+ * who did not ask for it.
+ */
 @RestControllerAdvice
 class PagedResponseAdvice implements ResponseBodyAdvice<PagedResponse<?>> {
 
@@ -32,6 +35,9 @@ class PagedResponseAdvice implements ResponseBodyAdvice<PagedResponse<?>> {
         ServerHttpResponse response
     ) {
         response.getHeaders().add(HttpHeaders.VARY, TotalCount.PREFER);
+        if (body != null && body.total() != null) {
+            response.getHeaders().set(TotalCount.PREFERENCE_APPLIED, TotalCount.PREFERENCE);
+        }
         return body;
     }
 }

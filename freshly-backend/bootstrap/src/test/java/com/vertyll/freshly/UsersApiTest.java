@@ -133,7 +133,10 @@ class UsersApiTest {
                 .uri("/users?limit=2")
                 .header("Authorization", "Bearer " + ADMINISTRATOR)
                 .header("Prefer", "return=total-count")
-        ).bodyJson().extractingPath("$.total").isEqualTo(forward.size());
+        ).hasHeader("Preference-Applied", "return=total-count")
+            .bodyJson()
+            .extractingPath("$.total")
+            .isEqualTo(forward.size());
     }
 
     @Test
